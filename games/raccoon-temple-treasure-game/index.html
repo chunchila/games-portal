@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>רוקי ומקדש האגוזים</title>
+<style>
+html,body{margin:0;height:100%;background:#12101c;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#1e1a30 0%,#100d1a 70%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(16,13,26,.86);backdrop-filter:blur(6px);z-index:6;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffcf8a;text-shadow:0 3px 18px #f4a74255}
+.ov h2{font-size:16px;margin:0 0 16px;color:#b8a8e8;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#ddd6f0;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#f4a742,#e86aa0);color:#2a1206;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px -6px #f4a74288}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#8f86b8;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+#pad{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 12px calc(12px + env(safe-area-inset-bottom));z-index:4;pointer-events:none}
+#pad .grp{display:flex;gap:8px;pointer-events:auto}
+#pad button{width:56px;height:56px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff14;color:#fff;font-size:20px;font-weight:800;backdrop-filter:blur(8px)}
+#pad button:active{background:#f4a74266}
+#pad .dig button{width:64px;font-size:13px;background:#f4a74222;border-color:#f4a74255}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl">מקדש 1</div><div id="hLives"></div></div>
+<div id="pad">
+  <div class="grp">
+    <button id="pL" aria-label="שמאלה">◀</button>
+    <button id="pR" aria-label="ימינה">▶</button>
+  </div>
+  <div class="grp">
+    <button id="pU" aria-label="מעלה">▲</button>
+    <button id="pD" aria-label="מטה">▼</button>
+  </div>
+  <div class="grp dig">
+    <button id="pDL" aria-label="חפירה שמאלה">חפור ◀</button>
+    <button id="pDR" aria-label="חפירה ימינה">▶ חפור</button>
+  </div>
+</div>
+<div id="ovStart" class="ov">
+  <h1>רוקי ומקדש האגוזים</h1>
+  <h2>אוצרות במעמקי הג׳ונגל</h2>
+  <p>רוקי הדביבון ירד למקדש העתיק. אספו את כל האגוזים בקומה כדי לפתוח את דלת היציאה. הזהירו מקופי המקדש — חפרו בור בריצפה לצדכם כדי ללכוד אותם לרגע. השתמשו בחצים ובסולמות, ואל תיפלו לבור שנסגר!</p>
+  <button class="btn" id="bStart">יורדים למקדש</button>
+  <div class="small" id="best"></div>
+</div>
+<div id="ovOver" class="ov hidden">
+  <h1>המקדש נצחי</h1>
+  <h2 id="overStats"></h2>
+  <button class="btn" id="bAgain">ניסיון נוסף</button>
+</div>
+<div id="ovWin" class="ov hidden">
+  <h1>האוצר בידיים של רוקי</h1>
+  <h2 id="winStats"></h2>
+  <button class="btn" id="bNext">לקומה הבאה</button>
+</div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const COLS=11,ROWS=15,TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let lay={};
+function resize(){const maxW=480;let w=Math.min(innerWidth,maxW),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;layout();}
+function layout(){
+  const top=58,bottomPad=150;
+  const cs=Math.min((W-16)/COLS,(H-top-bottomPad)/ROWS);
+  lay={cs,ox:(W-cs*COLS)/2,top};
+}
+addEventListener('resize',resize);resize();
+// legend: # brick, S stone, H ladder, o acorn, E exit, P player, G guard, ' ' empty, - rope bar
+const LEVELS=[
+[
+"SSSSSSSSSSS",
+"S    o    S",
+"S###H#####S",
+"S   H     S",
+"So  H  o  S",
+"####H######",
+"S   H     S",
+"S G H P  oS",
+"###########",
+"S         S",
+"So  HHH   S",
+"S####H####S",
+"S    H   GS",
+"S E  H    S",
+"SSSSSSSSSSS"],
+[
+"SSSSSSSSSSS",
+"So   H   oS",
+"S####H####S",
+"S    H    S",
+"S G  H  G S",
+"####H######",
+"S   H     S",
+"So  H  o  S",
+"S###H#####S",
+"S   H    ES",
+"S P H     S",
+"S###H### ##",
+"S   H     S",
+"So  H   o S",
+"SSSSSSSSSSS"]];
+let phase='menu',score=0,lives=3,level=0,best=+(localStorage.getItem('racBest')||0);
+let map=[],acorns=0,total=0,exitOpen=false,parts=[],holes=[],shake=0,flash=0,winT=0;
+let P={x:0,y:0,vx:0,vy:0,face:1,onLadder:false,dead:0,inv:0};
+let guards=[];
+const held={l:0,r:0,u:0,d:0};
+function loadLevel(i){
+  map=LEVELS[i%LEVELS.length].map(r=>r.split(''));
+  guards=[];holes=[];total=0;exitOpen=false;winT=0;
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const ch=map[r][c];
+    if(ch==='o')total++;
+    if(ch==='P'){P.x=c+.5;P.y=r+1;P.vx=0;P.vy=0;P.dead=0;P.inv=1;map[r][c]=' ';}
+    if(ch==='G'){guards.push({x:c+.5,y:r+1,vx:0,vy:0,dir:Math.random()<.5?-1:1,trapped:0,resp:0});map[r][c]=' ';}
+  }
+  upd();
+}
+function startGame(){score=0;lives=3;level=0;phase='play';loadLevel(0);show('ovStart',0);show('ovOver',0);show('ovWin',0);document.getElementById('hud').classList.remove('hidden');document.getElementById('pad').style.display='flex';}
+function nextLevel(){level++;score+=400;phase='play';loadLevel(level);show('ovWin',0);document.getElementById('hud').classList.remove('hidden');document.getElementById('pad').style.display='flex';}
+function show(id,on){document.getElementById(id).classList.toggle('hidden',!on);}
+function showOver(){best=Math.max(best,score);localStorage.setItem('racBest',best);document.getElementById('overStats').textContent=`ניקוד ${score} · הגעתם למקדש ${level+1} · שיא ${best}`;show('ovOver',1);document.getElementById('hud').classList.add('hidden');document.getElementById('pad').style.display='none';}
+function upd(){document.getElementById('hScore').textContent=score+' ♦';document.getElementById('hLvl').textContent='מקדש '+(level+1);document.getElementById('hLives').textContent='♥'.repeat(Math.max(lives,0));}
+document.getElementById('bStart').onclick=startGame;
+document.getElementById('bAgain').onclick=startGame;
+document.getElementById('bNext').onclick=nextLevel;
+if(best)document.getElementById('best').textContent='השיא שלכם: '+best;
+function tile(c,r){if(c<0||c>=COLS||r<0||r>=ROWS)return'S';return map[r][c];}
+function solid(c,r){const t=tile(c,r);return t==='#'||t==='S';}
+function cellX(x){return Math.floor(x);}
+function cellY(y){return Math.floor(y);}
+function dig(side){
+  if(phase!=='play'||P.dead>0)return;
+  const dir=side==='l'?-1:1;
+  const bc=Math.floor(P.x)+dir,br=Math.floor(P.y);
+  if(tile(bc,br)==='#'){
+    map[br][bc]=' ';holes.push({c:bc,r:br,t:5});
+    for(let i=0;i<8;i++)parts.push({x:(bc+.5)*lay.cs+lay.ox,y:br*lay.cs+lay.top,vx:rnd(-90,90),vy:rnd(-180,-30),t:.6,c:'#a8703f'});
+  }
+}
+function bindHold(id,key){
+  const b=document.getElementById(id);
+  const on=e=>{e.preventDefault();held[key]=1;};
+  const off=e=>{e.preventDefault();held[key]=0;};
+  b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off,{passive:false});b.addEventListener('touchcancel',off,{passive:false});
+  b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);
+}
+bindHold('pL','l');bindHold('pR','r');bindHold('pU','u');bindHold('pD','d');
+document.getElementById('pDL').addEventListener('touchstart',e=>{e.preventDefault();dig('l');},{passive:false});
+document.getElementById('pDR').addEventListener('touchstart',e=>{e.preventDefault();dig('r');},{passive:false});
+document.getElementById('pDL').addEventListener('mousedown',()=>dig('l'));
+document.getElementById('pDR').addEventListener('mousedown',()=>dig('r'));
+const SPEED=3.4,CLIMB=3.0,GRAV=14;
+function moveEnt(e,dt,isPlayer){
+  const feetR=cellY(e.y);
+  const onLad=tile(cellX(e.x),cellY(e.y-.4))==='H'||tile(cellX(e.x),feetR)==='H';
+  // horizontal
+  let mx=0;
+  if(isPlayer){if(held.l)mx=-1;else if(held.r)mx=1;}
+  else mx=e.dir;
+  e.x+=mx*SPEED*dt;if(isPlayer&&mx)P.face=mx;
+  const sideC=cellX(e.x+ (mx>0?.35:(mx<0?-.35:0)));
+  if(solid(sideC,cellY(e.y-.5))){e.x=mx>0?sideC-.36:sideC+1.36;if(!isPlayer)e.dir*=-1;}
+  // vertical
+  if(onLad&&((isPlayer&&(held.u||held.d))||!isPlayer)){
+    let my=0;
+    if(isPlayer){if(held.u)my=-1;else if(held.d)my=1;}
+    else{if(e.trapped<=0&&Math.random()<.012)e.vy=Math.random()<.5?-1:1;my=e.vy||0;}
+    e.y+=my*CLIMB*dt;
+    const midR=cellY(e.y-.5);
+    if(solid(cellX(e.x),midR)){e.y=my>0?midR+1.01:midR+.99;}
+    e.onLadder=true;
+  }else{
+    e.onLadder=false;
+    e.vy=0;
+    // fall?
+    const below=tile(cellX(e.x),feetR);
+    const standing=solid(cellX(e.x),feetR)||below==='H';
+    if(!standing)e.y+=GRAV*dt*dt*4.2;
+  }
+  // acorns / exit (player)
+  if(isPlayer){
+    const c=cellX(e.x),r=cellY(e.y-.5);
+    if(tile(c,r)==='o'){map[r][c]=' ';total--;score+=50;flash=.1;for(let i=0;i<6;i++)parts.push({x:(c+.5)*lay.cs+lay.ox,y:(r+.5)*lay.cs+lay.top,vx:rnd(-80,80),vy:rnd(-140,-20),t:.5,c:'#ffd166'});if(total<=0){exitOpen=true;score+=200;}upd();}
+    if(exitOpen&&tile(c,r)==='E'){phase='win';winT=0;document.getElementById('winStats').textContent=`ניקוד ${score} · כל האגוזים נאספו`;show('ovWin',1);document.getElementById('hud').classList.add('hidden');document.getElementById('pad').style.display='none';}
+  }
+}
+function hurt(){
+  if(P.inv>0||P.dead>0)return;
+  lives--;shake=.35;upd();
+  for(let i=0;i<12;i++)parts.push({x:P.x*lay.cs+lay.ox,y:P.y*lay.cs+lay.top-10,vx:rnd(-160,160),vy:rnd(-220,-40),t:.7,c:'#ffcf8a'});
+  if(lives<=0){phase='over';showOver();}
+  else{P.dead=1.2;}
+}
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min((now-last)/1000,.05);last=now;
+  if(phase==='play'){
+    P.inv=Math.max(0,P.inv-dt);
+    if(P.dead>0){P.dead-=dt;if(P.dead<=0){P.x=5.5;P.y=2;P.inv=1.6;}}
+    else moveEnt(P,dt,true);
+    // holes refill
+    for(const h of holes){h.t-=dt;if(h.t<=0){map[h.r][h.c]='#';const pc=cellX(P.x),pr=cellY(P.y-.5);if(pc===h.c&&pr===h.r)hurt();for(const g of guards){if(cellX(g.x)===h.c&&cellY(g.y-.5)===h.r){g.resp=2;g.trapped=0;}}}}
+    holes=holes.filter(h=>h.t>0);
+    // guards
+    for(const g of guards){
+      if(g.resp>0){g.resp-=dt;if(g.resp<=0){g.x=5.5;g.y=2;g.dir=Math.random()<.5?-1:1;}continue;}
+      const inHole=holes.some(h=>h.c===cellX(g.x)&&h.r===cellY(g.y-.5));
+      if(inHole){g.trapped=.5;continue;}
+      g.trapped=0;
+      // simple chase: bias toward player column
+      if(Math.random()<.02)g.dir=(P.x>g.x)?1:-1;
+      moveEnt(g,dt,false);
+      if(P.dead<=0&&Math.abs(g.x-P.x)<.55&&Math.abs(g.y-P.y)<.7)hurt();
+    }
+    for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;}
+    parts=parts.filter(p=>p.t>0);
+    shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+  }
+  draw(now/1000);
+}
+function drawRaccoon(x,y,face,inv,t){
+  cx.save();cx.translate(x,y);if(face<0)cx.scale(-1,1);
+  if(inv>0&&Math.floor(inv*10)%2===0)cx.globalAlpha=.35;
+  const s=lay.cs*.42;
+  // tail
+  cx.save();cx.translate(-s*.7,s*.15);cx.rotate(-.5+Math.sin(t*6)*.12);cx.fillStyle='#8a8f9e';cx.beginPath();cx.ellipse(0,0,s*.62,s*.26,0,0,TAU);cx.fill();cx.fillStyle='#3d4048';for(let i=-1;i<2;i++){cx.fillRect(i*s*.32-s*.08,-s*.24,s*.16,s*.48);}cx.restore();
+  // body
+  cx.fillStyle='#9aa0b0';cx.beginPath();cx.ellipse(0,0,s*.62,s*.5,0,0,TAU);cx.fill();
+  // head
+  cx.fillStyle='#aab0c0';cx.beginPath();cx.arc(s*.3,-s*.45,s*.42,0,TAU);cx.fill();
+  // ears
+  cx.fillStyle='#8a8f9e';cx.beginPath();cx.arc(s*.12,-s*.78,s*.14,0,TAU);cx.arc(s*.48,-s*.78,s*.14,0,TAU);cx.fill();
+  // mask
+  cx.fillStyle='#3d4048';cx.beginPath();cx.ellipse(s*.3,-s*.48,s*.34,s*.17,0,0,TAU);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(s*.42,-s*.5,s*.07,0,TAU);cx.fill();
+  cx.fillStyle='#101018';cx.beginPath();cx.arc(s*.45,-s*.5,s*.045,0,TAU);cx.fill();
+  cx.restore();
+}
+function drawMonkey(g,t){
+  cx.save();cx.translate(g.x*lay.cs+lay.ox,g.y*lay.cs+lay.top-lay.cs*.42);if(g.dir<0)cx.scale(-1,1);
+  const s=lay.cs*.4;
+  cx.fillStyle='#a8763e';cx.beginPath();cx.ellipse(0,0,s*.6,s*.52,0,0,TAU);cx.fill();
+  cx.beginPath();cx.arc(s*.3,-s*.45,s*.4,0,TAU);cx.fill();
+  cx.fillStyle='#e8c49a';cx.beginPath();cx.ellipse(s*.34,-s*.4,s*.26,s*.22,0,0,TAU);cx.fill();
+  cx.fillStyle='#101018';cx.beginPath();cx.arc(s*.42,-s*.5,s*.05,0,TAU);cx.fill();
+  cx.strokeStyle='#a8763e';cx.lineWidth=s*.14;cx.beginPath();cx.moveTo(-s*.5,0);cx.quadraticCurveTo(-s*1.1,-s*.3+Math.sin(t*5)*4,-s*.9,-s*.8);cx.stroke();
+  cx.restore();
+}
+function draw(t){
+  cx.save();
+  if(shake>0)cx.translate(rnd(-6,6)*shake*4,rnd(-6,6)*shake*4);
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#221d38');g.addColorStop(1,'#131022');cx.fillStyle=g;cx.fillRect(-10,-10,W+20,H+20);
+  const cs=lay.cs;
+  if(!map.length){cx.restore();return;}
+  // torches
+  for(let i=0;i<3;i++){const x=W*(i+.5)/3,y=lay.top-14;cx.fillStyle='#5a4632';cx.fillRect(x-2,y,4,10);const fl=.8+.3*Math.sin(t*9+i*2);cx.fillStyle='#f4a742';cx.beginPath();cx.ellipse(x,y-5*fl,4,7*fl,0,0,TAU);cx.fill();cx.fillStyle='#ffd166';cx.beginPath();cx.ellipse(x,y-4*fl,2,4*fl,0,0,TAU);cx.fill();}
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=lay.ox+c*cs,y=lay.top+r*cs,ch=map[r][c];
+    if(ch==='#'){cx.fillStyle='#8a5a34';cx.fillRect(x,y,cs,cs);cx.fillStyle='#744a2a';cx.fillRect(x,y+cs*.44,cs,2);cx.fillRect(x+cs*.44,y,2,cs*.44);cx.fillRect(x+cs*.2,y+cs*.44+2,2,cs*.5);}
+    else if(ch==='S'){cx.fillStyle='#3c3554';cx.fillRect(x,y,cs,cs);cx.fillStyle='#4a4270';cx.fillRect(x+2,y+2,cs-4,cs-4);cx.fillStyle='#3c3554';cx.fillRect(x+cs*.3,y+cs*.3,cs*.16,cs*.16);}
+    else if(ch==='H'){cx.strokeStyle='#c9a86a';cx.lineWidth=3;cx.beginPath();cx.moveTo(x+cs*.28,y);cx.lineTo(x+cs*.28,y+cs);cx.moveTo(x+cs*.72,y);cx.lineTo(x+cs*.72,y+cs);cx.stroke();cx.lineWidth=2.4;for(let yy=y+cs*.16;yy<y+cs;yy+=cs*.22){cx.beginPath();cx.moveTo(x+cs*.28,yy);cx.lineTo(x+cs*.72,yy);cx.stroke();}}
+    else if(ch==='o'){cx.save();cx.translate(x+cs/2,y+cs/2);cx.fillStyle='#c98836';cx.beginPath();cx.ellipse(0,1,cs*.2,cs*.26,0,0,TAU);cx.fill();cx.fillStyle='#8a5a1f';cx.beginPath();cx.ellipse(0,-cs*.2,cs*.16,cs*.1,0,0,TAU);cx.fill();cx.restore();}
+    else if(ch==='E'){cx.fillStyle=exitOpen?'#f4c542':'#2a2440';cx.beginPath();cx.roundRect(x+cs*.12,y-cs*.1,cs*.76,cs*1.1,6);cx.fill();if(exitOpen){cx.fillStyle='#fff8';cx.beginPath();cx.roundRect(x+cs*.3,y+cs*.1,cs*.4,cs*.5,4);cx.fill();}}
+  }
+  // holes drawn as darker pits (empty cells where brick removed look normal; outline fresh holes)
+  for(const h of holes){const x=lay.ox+h.c*cs,y=lay.top+h.r*cs;cx.fillStyle='#0a0812';cx.fillRect(x,y,cs,cs);cx.fillStyle='#00000088';cx.fillRect(x,y,cs,cs);}
+  for(const g2 of guards){if(g2.resp<=0)drawMonkey(g2,t);}
+  if(phase==='play'&&P.dead<=0)drawRaccoon(P.x*cs+lay.ox,P.y*cs+lay.top-cs*.42,P.inv,t);
+  for(const p of parts){cx.globalAlpha=Math.max(p.t*1.7,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.6,0,TAU);cx.fill();}
+  cx.globalAlpha=1;
+  if(flash>0){cx.fillStyle=`rgba(255,220,150,${flash*1.5})`;cx.fillRect(-10,-10,W+20,H+20);}
+  cx.restore();
+}
+requestAnimationFrame(loop);
+// ---- test hooks ----
+window.__game={
+  get phase(){return phase},
+  state(){return{phase,score,lives,level,total,exitOpen,P:{x:P.x,y:P.y},guards:guards.map(g=>({x:g.x,y:g.y})),map:map.map(r=>r.join(''))}},
+  start:startGame,
+  hold(k,v){held[k]=v?1:0;},
+  dig:dig,
+  teleport(x,y){P.x=x;P.y=y;P.inv=1;},
+  setLives(n){lives=n;upd();},
+  noInv(){P.inv=0;},
+  collectAll(){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(map[r][c]==='o')map[r][c]=' ';total=0;exitOpen=true;upd();},
+  findExit(){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(map[r][c]==='E')return{c,r};return null;}
+};
+</script>
+</body>
+</html>

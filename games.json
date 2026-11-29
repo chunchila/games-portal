@@ -1,982 +1,1032 @@
 [
- {
-  "name": "וורדל",
-  "shot": "shots/wordle.webp",
-  "cat": "מילים",
-  "desc": "פאזל המילים היומי - נחשו את המילה בשישה ניסיונות",
-  "url": "games/wordle-hebrew/",
-  "added": 1,
-  "slug": "wordle-hebrew",
-  "source": "https://github.com/chunchila/wordle-hebrew"
- },
- {
-  "name": "מילולי",
-  "shot": "shots/miluli.webp",
-  "cat": "מילים",
-  "desc": "משחק ערבוב מילים - כמה מילים תצליחו להרכיב?",
-  "url": "games/word-scramble-he/",
-  "added": 2,
-  "slug": "word-scramble-he",
-  "source": "https://github.com/chunchila/word-scramble-he"
- },
- {
-  "name": "בזק טריוויה",
-  "shot": "shots/trivia.webp",
-  "cat": "טריוויה",
-  "desc": "שאלות טריוויה במירוץ נגד השעון",
-  "url": "games/trivia-blitz/",
-  "added": 3,
-  "slug": "trivia-blitz",
-  "source": "https://github.com/chunchila/trivia-blitz"
- },
- {
-  "name": "חשבון בזק",
-  "shot": "shots/math.webp",
-  "cat": "טריוויה",
-  "desc": "ספרינט חשבון - כמה תרגילים תפתרו בדקה?",
-  "url": "games/math-blitz/",
-  "added": 4,
-  "slug": "math-blitz",
-  "source": "https://github.com/chunchila/math-blitz"
- },
- {
-  "name": "זרימה",
-  "shot": "shots/flow.webp",
-  "cat": "פאזל",
-  "desc": "חברו את הנקודות בלי לחצות קווים",
-  "url": "games/flow-connect/",
-  "added": 5,
-  "slug": "flow-connect",
-  "source": "https://github.com/chunchila/flow-connect"
- },
- {
-  "name": "סודוקו מאסטר",
-  "shot": "shots/sudoku.webp",
-  "cat": "פאזל",
-  "desc": "סודוקו קלאסי בכל רמת קושי",
-  "url": "games/sudoku/",
-  "added": 6,
-  "slug": "sudoku",
-  "source": "https://github.com/chunchila/sudoku"
- },
- {
-  "name": "מיון צבעים",
-  "shot": "shots/colorsort.webp",
-  "cat": "פאזל",
-  "desc": "מיינו את הנוזלים לבקבוקים הנכונים",
-  "url": "games/color-sort-bottles-he/",
-  "added": 7,
-  "slug": "color-sort-bottles-he",
-  "source": "https://github.com/chunchila/color-sort-bottles-he"
- },
- {
-  "name": "פיצוץ בלוקים",
-  "shot": "shots/blocks.webp",
-  "cat": "פאזל",
-  "desc": "פוצצו בלוקים ופנו את הלוח",
-  "url": "games/block-puzzle-hebrew/",
-  "added": 8,
-  "slug": "block-puzzle-hebrew",
-  "source": "https://github.com/chunchila/block-puzzle-hebrew"
- },
- {
-  "name": "שובר הניאון",
-  "shot": "shots/neon.webp",
-  "cat": "ארקייד",
-  "desc": "ארקייד ניאון - שברו את כל הלבנים",
-  "url": "games/neon-breaker/",
-  "added": 9,
-  "slug": "neon-breaker",
-  "source": "https://github.com/chunchila/neon-breaker"
- },
- {
-  "name": "מלכודות!",
-  "shot": "shots/malchodot.webp",
-  "cat": "ארקייד",
-  "desc": "פלטפורמר מלכודות - שרדו את כל השלבים",
-  "url": "games/trap-platformer/",
-  "added": 22,
-  "slug": "trap-platformer",
-  "source": "https://github.com/chunchila/trap-platformer"
- },
- {
-  "name": "דינוש הקפצן",
-  "shot": "shots/dinojump.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו, התחמקו ושברו שיאים",
-  "url": "games/dino-jumper/",
-  "added": 11,
-  "slug": "dino-jumper",
-  "source": "https://github.com/chunchila/dino-jumper"
- },
- {
-  "name": "ארבע בשורה",
-  "shot": "shots/four.webp",
-  "cat": "אסטרטגיה",
-  "desc": "הקלאסיקה נגד המחשב - ארבעה ברצף מנצחים",
-  "url": "games/connect-four-ai/",
-  "added": 12,
-  "slug": "connect-four-ai",
-  "source": "https://github.com/chunchila/connect-four-ai"
- },
- {
-  "name": "קרב היסודות",
-  "shot": "shots/elements.webp",
-  "cat": "קלפים",
-  "desc": "דו-קרב קלפים של אש, מים, אדמה ואוויר",
-  "url": "games/elemental-clash/",
-  "added": 13,
-  "slug": "elemental-clash",
-  "source": "https://github.com/chunchila/elemental-clash"
- },
- {
-  "name": "אותות",
-  "shot": "shots/otot.webp",
-  "cat": "זיכרון",
-  "desc": "משחק זיכרון - עקבו אחרי הרצף ושחזרו אותו",
-  "url": "games/signals-memory/",
-  "added": 14,
-  "slug": "signals-memory",
-  "source": "https://github.com/chunchila/signals-memory"
- },
- {
-  "name": "כפר המטבעות",
-  "shot": "shots/coinvillage.webp",
-  "cat": "טייקון וסימולציה",
-  "desc": "בנו כפר שמדפיס מטבעות",
-  "url": "games/coin-village/",
-  "added": 15,
-  "slug": "coin-village",
-  "source": "https://github.com/chunchila/coin-village"
- },
- {
-  "name": "לונה פארק טייקון",
-  "shot": "shots/lunapark.webp",
-  "cat": "טייקון וסימולציה",
-  "desc": "הקימו את לונה פארק החלומות שלכם",
-  "url": "games/luna-park-tycoon/",
-  "added": 16,
-  "slug": "luna-park-tycoon",
-  "source": "https://github.com/chunchila/luna-park-tycoon"
- },
- {
-  "name": "פארק דינו",
-  "shot": "shots/dinopark.webp",
-  "cat": "טייקון וסימולציה",
-  "desc": "משחק Idle Tycoon - פארק הדינוזאורים שלכם",
-  "url": "games/dino-park-idle-tycoon/",
-  "added": 17,
-  "slug": "dino-park-idle-tycoon",
-  "source": "https://github.com/chunchila/dino-park-idle-tycoon"
- },
- {
-  "name": "בית הקפה שלי",
-  "shot": "shots/cafe.webp",
-  "cat": "טייקון וסימולציה",
-  "desc": "סימולציית בית קפה - מכמהן ועד אספרסו",
-  "url": "games/coffee-shop-sim/",
-  "added": 18,
-  "slug": "coffee-shop-sim",
-  "source": "https://github.com/chunchila/coffee-shop-sim"
- },
- {
-  "name": "דינו Merge",
-  "shot": "shots/dinomerge.webp",
-  "cat": "מיזוג",
-  "desc": "גן האבולוציה - מזגו דינוזאורים וגלו מינים חדשים",
-  "url": "games/dino-merge-evolution/",
-  "added": 19,
-  "slug": "dino-merge-evolution",
-  "source": "https://github.com/chunchila/dino-merge-evolution"
- },
- {
-  "name": "בית הקפה מיזוג",
-  "shot": "shots/cafemerge.webp",
-  "cat": "מיזוג",
-  "desc": "משחק מיזוג - מזגו מנות ובנו את בית הקפה",
-  "url": "games/cafe-merge-game/",
-  "added": 20,
-  "slug": "cafe-merge-game",
-  "source": "https://github.com/chunchila/cafe-merge-game"
- },
- {
-  "name": "ההרפתקה הגדולה",
-  "shot": "shots/k-adventure.webp",
-  "cat": "ילדים",
-  "desc": "אוניקס והדרקונים - רוצו, קפצו וירו כדורי צל כדי להציל את ביצת הדרקון!",
-  "url": "games/adventure/",
-  "added": 23,
-  "slug": "adventure",
-  "source": "https://dino-games-phi.vercel.app/games/adventure/"
- },
- {
-  "name": "זיכרון דינוזאורים",
-  "shot": "shots/k-memory.webp",
-  "cat": "ילדים",
-  "desc": "מצאו זוגות של דינוזאורים",
-  "url": "games/memory/",
-  "added": 24,
-  "slug": "memory",
-  "source": "https://dino-games-phi.vercel.app/games/memory/"
- },
- {
-  "name": "ספירת ביצים",
-  "shot": "shots/k-eggs.webp",
-  "cat": "ילדים",
-  "desc": "כמה ביצים יש? ספרו ובחרו את התשובה",
-  "url": "games/eggs/",
-  "added": 25,
-  "slug": "eggs",
-  "source": "https://dino-games-phi.vercel.app/games/eggs/"
- },
- {
-  "name": "של מי הצל?",
-  "shot": "shots/k-shadow.webp",
-  "cat": "ילדים",
-  "desc": "נחשו את הדינוזאור לפי הצל שלו",
-  "url": "games/shadow/",
-  "added": 26,
-  "slug": "shadow",
-  "source": "https://dino-games-phi.vercel.app/games/shadow/"
- },
- {
-  "name": "האכילו את הדינוזאור",
-  "shot": "shots/k-feed.webp",
-  "cat": "ילדים",
-  "desc": "מי אוהב מה? האכילו כל דינוזאור במאכל שלו",
-  "url": "games/feed/",
-  "added": 27,
-  "slug": "feed",
-  "source": "https://dino-games-phi.vercel.app/games/feed/"
- },
- {
-  "name": "גרום והסדרות",
-  "shot": "shots/k-sequence.webp",
-  "cat": "ילדים",
-  "desc": "מה בא אחר כך? השלימו את הסדרה",
-  "url": "games/sequence/",
-  "added": 28,
-  "slug": "sequence",
-  "source": "https://dino-games-phi.vercel.app/games/sequence/"
- },
- {
-  "name": "מבוך הקריסטלים",
-  "shot": "shots/k-maze.webp",
-  "cat": "ילדים",
-  "desc": "מצאו את הדרך במבוך",
-  "url": "games/maze/",
-  "added": 29,
-  "slug": "maze",
-  "source": "https://dino-games-phi.vercel.app/games/maze/"
- },
- {
-  "name": "מגדל הבלוקים",
-  "shot": "shots/stacktower.webp",
-  "cat": "ארקייד",
-  "desc": "בנו את המגדל הכי גבוה - עצרו את הבלוק בדיוק ברגע הנכון",
-  "url": "games/stack-tower-timing-game/",
-  "added": 30,
-  "slug": "stack-tower-timing-game",
-  "source": "https://github.com/chunchila/stack-tower-timing-game"
- },
- {
-  "name": "מוקשים קלאסי",
-  "shot": "shots/minesweeper.webp",
-  "cat": "פאזל",
-  "desc": "מטאטאים קלאסי - מצאו את כל המוקשים בלי לפספס",
-  "url": "games/minesweeper-classic-hebrew/",
-  "added": 31,
-  "slug": "minesweeper-classic-hebrew",
-  "source": "https://github.com/chunchila/minesweeper-classic-hebrew"
- },
- {
-  "name": "נחש ניאון",
-  "shot": "shots/neonsnake.webp",
-  "cat": "ארקייד",
-  "desc": "הנחש הזוהר - אכלו, גדלו ואל תתנגשו בקיר",
-  "url": "games/neon-snake-arcade-game/",
-  "added": 32,
-  "slug": "neon-snake-arcade-game",
-  "source": "https://github.com/chunchila/neon-snake-arcade-game"
- },
- {
-  "name": "2048",
-  "shot": "shots/merge2048.webp",
-  "cat": "מיזוג",
-  "desc": "מזגו מספרים זהים והגיעו ל-2048",
-  "url": "games/merge-2048-numbers-game/",
-  "added": 33,
-  "slug": "merge-2048-numbers-game",
-  "source": "https://github.com/chunchila/merge-2048-numbers-game"
- },
- {
-  "name": "יורה החלל",
-  "shot": "shots/spaceshooter.webp",
-  "cat": "ארקייד",
-  "desc": "הגנו על הגלקסיה מפני גלי האויבים",
-  "url": "games/space-shooter-defense-game/",
-  "added": 34,
-  "slug": "space-shooter-defense-game",
-  "source": "https://github.com/chunchila/space-shooter-defense-game"
- },
- {
-  "name": "שועל הנינג'ה",
-  "shot": "shots/foxninja.webp",
-  "cat": "ארקייד",
-  "desc": "רוצו וקפצו על הגגות - כמה רחוק תגיעו?",
-  "url": "games/fox-ninja-rooftop-runner/",
-  "added": 35,
-  "slug": "fox-ninja-rooftop-runner",
-  "source": "https://github.com/chunchila/fox-ninja-rooftop-runner"
- },
- {
-  "name": "התוכי הפיראט",
-  "shot": "shots/parrot.webp",
-  "cat": "ילדים",
-  "desc": "עזרו לתוכי הפיראט לאסוף את כל המטבעות",
-  "url": "games/pirate-parrot-coin-catcher/",
-  "added": 36,
-  "slug": "pirate-parrot-coin-catcher",
-  "source": "https://github.com/chunchila/pirate-parrot-coin-catcher"
- },
- {
-  "name": "חתול החלל",
-  "shot": "shots/spacecat.webp",
-  "cat": "ילדים",
-  "desc": "חתול אמיץ מתחמק מאסטרואידים בחלל",
-  "url": "games/space-cat-asteroid-dodger/",
-  "added": 37,
-  "slug": "space-cat-asteroid-dodger",
-  "source": "https://github.com/chunchila/space-cat-asteroid-dodger"
- },
- {
-  "name": "ינשוף הקוסמים",
-  "shot": "shots/owl.webp",
-  "cat": "זיכרון",
-  "desc": "מצאו את זוגות הקלפים הקסומים",
-  "url": "games/wizard-owl-memory-spells/",
-  "added": 38,
-  "slug": "wizard-owl-memory-spells",
-  "source": "https://github.com/chunchila/wizard-owl-memory-spells"
- },
- {
-  "name": "מכת מפלצות",
-  "shot": "shots/whack.webp",
-  "cat": "ארקייד",
-  "desc": "המפלצות צצות - חבטו בהן לפני שהן בורחות",
-  "url": "games/monster-whack-arcade-game/",
-  "added": 39,
-  "slug": "monster-whack-arcade-game",
-  "source": "https://github.com/chunchila/monster-whack-arcade-game"
- },
- {
-  "name": "מרוץ הכביש 3D",
-  "shot": "shots/race3d.webp",
-  "cat": "ארקייד",
-  "desc": "האיצו בכביש המהיר והתחמקו מהמכוניות",
-  "url": "games/car-racing-3d-highway-game/",
-  "added": 40,
-  "slug": "car-racing-3d-highway-game",
-  "source": "https://github.com/chunchila/car-racing-3d-highway-game"
- },
- {
-  "name": "הדבורה המעופפת",
-  "shot": "shots/bee.webp",
-  "cat": "ארקייד",
-  "desc": "לחצו לעוף - טסו בין הצינורות בלי לגעת",
-  "url": "games/honey-bee-flappy-flight-game/",
-  "added": 41,
-  "slug": "honey-bee-flappy-flight-game",
-  "source": "https://github.com/chunchila/honey-bee-flappy-flight-game"
- },
- {
-  "name": "כבה את האורות",
-  "shot": "shots/lightsout.webp",
-  "cat": "פאזל",
-  "desc": "כבו את כל הנורות בלוח - פאזל לוגי ממכר",
-  "url": "games/lights-out-puzzle-hebrew/",
-  "added": 42,
-  "slug": "lights-out-puzzle-hebrew",
-  "source": "https://github.com/chunchila/lights-out-puzzle-hebrew"
- },
- {
-  "name": "הוקי אוויר",
-  "shot": "shots/hockey.webp",
-  "cat": "ארקייד",
-  "desc": "הוקי אוויר מהיר מול המחשב - ראשון ל-7 מנצח",
-  "url": "games/air-hockey-vs-ai-game/",
-  "added": 43,
-  "slug": "air-hockey-vs-ai-game",
-  "source": "https://github.com/chunchila/air-hockey-vs-ai-game"
- },
- {
-  "name": "סיימון הצבעים",
-  "shot": "shots/simon.webp",
-  "cat": "זיכרון",
-  "desc": "זכרו את רצף הצבעים וחזרו עליו",
-  "url": "games/simon-colors-memory-game/",
-  "added": 44,
-  "slug": "simon-colors-memory-game",
-  "source": "https://github.com/chunchila/simon-colors-memory-game"
- },
- {
-  "name": "בלוקים נופלים",
-  "shot": "shots/tetris.webp",
-  "cat": "ארקייד",
-  "desc": "סדרו את הבלוקים הנופלים ומלאו שורות",
-  "url": "games/falling-blocks-tetris-game/",
-  "added": 45,
-  "slug": "falling-blocks-tetris-game",
-  "source": "https://github.com/chunchila/falling-blocks-tetris-game"
- },
- {
-  "name": "ריצת הדינוזאור 3D",
-  "shot": "shots/dino3d.webp",
-  "cat": "ילדים",
-  "desc": "טי-רקס רץ בג'ונגל - קפצו, התחמקו ואספו ביצים",
-  "url": "games/dinosaur-jungle-3d-runner-game/",
-  "added": 46,
-  "slug": "dinosaur-jungle-3d-runner-game",
-  "source": "https://github.com/chunchila/dinosaur-jungle-3d-runner-game"
- },
- {
-  "name": "שובר הלבנים",
-  "shot": "shots/breakout.webp",
-  "cat": "ארקייד",
-  "desc": "שברו את כל הלבנים עם הכדור והמשטח",
-  "url": "games/breakout-bricks-arcade-game/",
-  "added": 47,
-  "slug": "breakout-bricks-arcade-game",
-  "source": "https://github.com/chunchila/breakout-bricks-arcade-game"
- },
- {
-  "name": "יורה הבועות",
-  "shot": "shots/bubbles.webp",
-  "cat": "ארקייד",
-  "desc": "ירו בועות ופוצצו 3 או יותר באותו צבע",
-  "url": "games/bubble-shooter-pop-game/",
-  "added": 48,
-  "slug": "bubble-shooter-pop-game",
-  "source": "https://github.com/chunchila/bubble-shooter-pop-game"
- },
- {
-  "name": "נינג'ת הפירות",
-  "shot": "shots/fruit.webp",
-  "cat": "ארקייד",
-  "desc": "חתכו פירות באמצע האוויר - וזהרו מהפצצות",
-  "url": "games/fruit-slice-ninja-game/",
-  "added": 49,
-  "slug": "fruit-slice-ninja-game",
-  "source": "https://github.com/chunchila/fruit-slice-ninja-game"
- },
- {
-  "name": "הצפרדע חוצה את הכביש",
-  "shot": "shots/frog.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו בין מכוניות ובולי עץ אל החוף הנגדי",
-  "url": "games/frog-road-crossing-game/",
-  "added": 50,
-  "slug": "frog-road-crossing-game",
-  "source": "https://github.com/chunchila/frog-road-crossing-game"
- },
- {
-  "name": "ארבע בשורה 2",
-  "shot": "shots/four2.webp",
-  "cat": "אסטרטגיה",
-  "desc": "ארבע בשורה מול מחשב חכם - מי ינצח?",
-  "url": "games/connect-four-vs-ai-game/",
-  "added": 51,
-  "slug": "connect-four-vs-ai-game",
-  "source": "https://github.com/chunchila/connect-four-vs-ai-game"
- },
- {
-  "name": "אריחי הפסנתר",
-  "shot": "shots/piano.webp",
-  "cat": "ארקייד",
-  "desc": "געו באריחים הנופלים בקצב - בלי לפספס אף אחד",
-  "url": "games/piano-tiles-rhythm-game/",
-  "added": 52,
-  "slug": "piano-tiles-rhythm-game",
-  "source": "https://github.com/chunchila/piano-tiles-rhythm-game"
- },
- {
-  "name": "פאזל ההזזה",
-  "shot": "shots/slide15.webp",
-  "cat": "פאזל",
-  "desc": "סדרו את המספרים 1-15 בלוח ההזזה הקלאסי",
-  "url": "games/sliding-puzzle-15-game/",
-  "added": 53,
-  "slug": "sliding-puzzle-15-game",
-  "source": "https://github.com/chunchila/sliding-puzzle-15-game"
- },
- {
-  "name": "האיש התלוי",
-  "shot": "shots/hangman.webp",
-  "cat": "מילים",
-  "desc": "נחשו את המילה העברית לפני שהאיש נתלה - עם רמזים",
-  "url": "games/hangman-hebrew-words-game/",
-  "added": 54,
-  "slug": "hangman-hebrew-words-game",
-  "source": "https://github.com/chunchila/hangman-hebrew-words-game"
- },
- {
-  "name": "מיזוג אבני החן",
-  "shot": "shots/match3.webp",
-  "cat": "מיזוג",
-  "desc": "החליפו אבני חן וצרו שורות של שלוש לפני שנגמרים המהלכים",
-  "url": "games/match-3-jewel-swap-game/",
-  "added": 55,
-  "slug": "match-3-jewel-swap-game",
-  "source": "https://github.com/chunchila/match-3-jewel-swap-game"
- },
- {
-  "name": "קליעה לסל",
-  "shot": "shots/hoops.webp",
-  "cat": "ארקייד",
-  "desc": "העיפו את הכדור לסל - רצפים מכפילים נקודות",
-  "url": "games/basketball-flick-hoops-game/",
-  "added": 56,
-  "slug": "basketball-flick-hoops-game",
-  "source": "https://github.com/chunchila/basketball-flick-hoops-game"
- },
- {
-  "name": "קרב צוללות",
-  "shot": "shots/battleship.webp",
-  "cat": "אסטרטגיה",
-  "desc": "הטביעו את צי האויב לפני שהוא מטביע את שלכם",
-  "url": "games/battleship-navy-fleet-game/",
-  "added": 57,
-  "slug": "battleship-navy-fleet-game",
-  "source": "https://github.com/chunchila/battleship-navy-fleet-game"
- },
- {
-  "name": "מצאו את הגוון",
-  "shot": "shots/spot.webp",
-  "cat": "ארקייד",
-  "desc": "אחד הריבועים שונה - מצאו אותו לפני שהזמן נגמר",
-  "url": "games/spot-different-color-game/",
-  "added": 58,
-  "slug": "spot-different-color-game",
-  "source": "https://github.com/chunchila/spot-different-color-game"
- },
- {
-  "name": "דוחף הארגזים",
-  "shot": "shots/sokoban.webp",
-  "cat": "פאזל",
-  "desc": "דחפו את הארגזים אל המטרות - בלי להיתקע",
-  "url": "games/sokoban-box-pusher-game/",
-  "added": 59,
-  "slug": "sokoban-box-pusher-game",
-  "source": "https://github.com/chunchila/sokoban-box-pusher-game"
- },
- {
-  "name": "פיצוח הקוד",
-  "shot": "shots/mastermind.webp",
-  "cat": "פאזל",
-  "desc": "פצחו את קוד הצבעים הסודי ב-10 ניסיונות",
-  "url": "games/mastermind-code-breaker-game/",
-  "added": 60,
-  "slug": "mastermind-code-breaker-game",
-  "source": "https://github.com/chunchila/mastermind-code-breaker-game"
- },
- {
-  "name": "מיני גולף",
-  "shot": "shots/golf.webp",
-  "cat": "ארקייד",
-  "desc": "חמש גומות, קירות וחול - כמה מכות יצא לכם?",
-  "url": "games/mini-golf-putt-game/",
-  "added": 61,
-  "slug": "mini-golf-putt-game",
-  "source": "https://github.com/chunchila/mini-golf-putt-game"
- },
- {
-  "name": "דמקה אלופים",
-  "shot": "shots/checkers.webp",
-  "cat": "אסטרטגיה",
-  "desc": "דמקה קלאסית מול מחשב חכם - אכילה חובה!",
-  "url": "games/checkers-ai-game/",
-  "added": 62,
-  "slug": "checkers-ai-game",
-  "source": "https://github.com/chunchila/checkers-ai-game"
- },
- {
-  "name": "בלאק ג'ק 21",
-  "shot": "shots/blackjack.webp",
-  "cat": "קלפים",
-  "desc": "התקרבו ל-21 בלי לחרוג - הדילר עוצר ב-17",
-  "url": "games/blackjack-21-cards-game/",
-  "added": 63,
-  "slug": "blackjack-21-cards-game",
-  "source": "https://github.com/chunchila/blackjack-21-cards-game"
- },
- {
-  "name": "מבוך המילים",
-  "shot": "shots/wordsearch.webp",
-  "cat": "מילים",
-  "desc": "מצאו 8 מילים חבויות בלוח האותיות",
-  "url": "games/hebrew-word-search-game/",
-  "added": 64,
-  "slug": "hebrew-word-search-game",
-  "source": "https://github.com/chunchila/hebrew-word-search-game"
- },
- {
-  "name": "אופנועי אור",
-  "shot": "shots/tron.webp",
-  "cat": "ארקייד",
-  "desc": "מירוץ אופנועי אור מול ה-AI - הישרדו אחרונים",
-  "url": "games/tron-light-cycles-game/",
-  "added": 65,
-  "slug": "tron-light-cycles-game",
-  "source": "https://github.com/chunchila/tron-light-cycles-game"
- },
- {
-  "name": "באולינג סטרייק",
-  "shot": "shots/bowling.webp",
-  "cat": "ספורט",
-  "desc": "העיפו את הכדור והפילו את כל הקלטות",
-  "url": "games/bowling-strike-game/",
-  "added": 66,
-  "slug": "bowling-strike-game",
-  "source": "https://github.com/chunchila/bowling-strike-game"
- },
- {
-  "name": "רברסי מאסטר",
-  "shot": "shots/reversi.webp",
-  "cat": "אסטרטגיה",
-  "desc": "הפכו את הלוח מול ה-AI החכם",
-  "url": "games/reversi-othello-game/",
-  "added": 67,
-  "slug": "reversi-othello-game",
-  "source": "https://github.com/chunchila/reversi-othello-game"
- },
- {
-  "name": "נונוגרם",
-  "shot": "shots/nonogram.webp",
-  "cat": "פאזל",
-  "desc": "פיצוח תמונות לפי מספרים - פיקרוס ממכר",
-  "url": "games/nonogram-picross-game/",
-  "added": 68,
-  "slug": "nonogram-picross-game",
-  "source": "https://github.com/chunchila/nonogram-picross-game"
- },
- {
-  "name": "נחיתה על הירח",
-  "shot": "shots/lunar.webp",
-  "cat": "ארקייד",
-  "desc": "נחיתה עדינה על המשטח לפני שנגמר הדלק",
-  "url": "games/lunar-descent-game/",
-  "added": 69,
-  "slug": "lunar-descent-game",
-  "source": "https://github.com/chunchila/lunar-descent-game"
- },
- {
-  "name": "קשת אלופים",
-  "shot": "shots/archery.webp",
-  "cat": "ספורט",
-  "desc": "חץ וקשת עם רוח משתנה - פגעו במרכז המטרה",
-  "url": "games/archery-wind-game/",
-  "added": 70,
-  "slug": "archery-wind-game",
-  "source": "https://github.com/chunchila/archery-wind-game"
- },
- {
-  "name": "מגן הטירה",
-  "shot": "shots/castle.webp",
-  "cat": "אסטרטגיה",
-  "desc": "הציבו מגדלים ועצרו את גלי האויבים",
-  "url": "games/castle-defense-game/",
-  "added": 71,
-  "slug": "castle-defense-game",
-  "source": "https://github.com/chunchila/castle-defense-game"
- },
- {
-  "name": "שש-בש",
-  "shot": "shots/backgammon.webp",
-  "cat": "אסטרטגיה",
-  "desc": "הקלאסיקה האהובה מול המחשב - קוביות, אכילות והוצאות",
-  "url": "games/backgammon-shesh-besh-game/",
-  "added": 72,
-  "slug": "backgammon-shesh-besh-game",
-  "source": "https://github.com/chunchila/backgammon-shesh-besh-game"
- },
- {
-  "name": "איקס עיגול אולטימטיבי",
-  "shot": "shots/megattt.webp",
-  "cat": "אסטרטגיה",
-  "desc": "תשעה לוחות איקס עיגול באחד - זכו בשלושה ברצף",
-  "url": "games/mega-tic-tac-toe-game/",
-  "added": 73,
-  "slug": "mega-tic-tac-toe-game",
-  "source": "https://github.com/chunchila/mega-tic-tac-toe-game"
- },
- {
-  "name": "מסוק במערה",
-  "shot": "shots/copter.webp",
-  "cat": "ארקייד",
-  "desc": "החזיקו לעלות, שחררו לרדת - אל תגעו בקירות",
-  "url": "games/copter-cave-game/",
-  "added": 74,
-  "slug": "copter-cave-game",
-  "source": "https://github.com/chunchila/copter-cave-game"
- },
- {
-  "name": "קפיצת צבעים",
-  "shot": "shots/colorswitch.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו דרך הטבעות רק בצבע של הכדור",
-  "url": "games/color-switch-jump-game/",
-  "added": 75,
-  "slug": "color-switch-jump-game",
-  "source": "https://github.com/chunchila/color-switch-jump-game"
- },
- {
-  "name": "אסטרואידים",
-  "shot": "shots/asteroids.webp",
-  "cat": "ארקייד",
-  "desc": "פוצצו אסטרואידים לפני שהם פוגעים בספינה",
-  "url": "games/asteroids-shooter-game/",
-  "added": 76,
-  "slug": "asteroids-shooter-game",
-  "source": "https://github.com/chunchila/asteroids-shooter-game"
- },
- {
-  "name": "פולשי החלל 3D",
-  "shot": "shots/inv3d.webp",
-  "cat": "ארקייד",
-  "desc": "הפלישה הקלאסית בתלת-מימד - הזיזו את הספינה וירו לפני שהפולשים מגיעים",
-  "url": "games/space-invaders-3d-game/",
-  "added": 77,
-  "slug": "space-invaders-3d-game",
-  "source": "https://github.com/chunchila/space-invaders-3d-game"
- },
- {
-  "name": "נחש הקוביות 3D",
-  "shot": "shots/snake3d.webp",
-  "cat": "ארקייד",
-  "desc": "נחש תלת-מימדי על לוח קוביות - אספו אוכל ואל תתנגשו",
-  "url": "games/snake-3d-cubes-game/",
-  "added": 78,
-  "slug": "snake-3d-cubes-game",
-  "source": "https://github.com/chunchila/snake-3d-cubes-game"
- },
- {
-  "name": "שובר הלבנים 3D",
-  "shot": "shots/break3d.webp",
-  "cat": "ארקייד",
-  "desc": "קיר לבנים תלת-מימדי, כדור זוהר ומחבט - שברו הכול",
-  "url": "games/breakout-3d-bricks-game/",
-  "added": 79,
-  "slug": "breakout-3d-bricks-game",
-  "source": "https://github.com/chunchila/breakout-3d-bricks-game"
- },
- {
-  "name": "צפרדע 3D",
-  "shot": "shots/frog3d.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו בין מכוניות תלת-מימדיות עד חוף הליליות",
-  "url": "games/frogger-3d-crossing-game/",
-  "added": 80,
-  "slug": "frogger-3d-crossing-game",
-  "source": "https://github.com/chunchila/frogger-3d-crossing-game"
- },
- {
-  "name": "פקמן 3D",
-  "shot": "shots/pac3d.webp",
-  "cat": "ארקייד",
-  "desc": "המבוך הקלאסי בתלת-מימד - אכלו נקודות וברחו מהרוחות",
-  "url": "games/pacman-3d-maze-game/",
-  "added": 81,
-  "slug": "pacman-3d-maze-game",
-  "source": "https://github.com/chunchila/pacman-3d-maze-game"
- },
- {
-  "name": "גלקסי 3D",
-  "shot": "shots/gal3d.webp",
-  "cat": "ארקייד",
-  "desc": "מבנה אויב בעומק, צוללים לתקוף - פוצצו אותם",
-  "url": "games/galaga-3d-dive-game/",
-  "added": 82,
-  "slug": "galaga-3d-dive-game",
-  "source": "https://github.com/chunchila/galaga-3d-dive-game"
- },
- {
-  "name": "פונג 3D",
-  "shot": "shots/pong3d.webp",
-  "cat": "ארקייד",
-  "desc": "המשחק הראשון בהיסטוריה, עכשיו עם עומק - ראשון ל-7",
-  "url": "games/pong-3d-table-game/",
-  "added": 83,
-  "slug": "pong-3d-table-game",
-  "source": "https://github.com/chunchila/pong-3d-table-game"
- },
- {
-  "name": "נדל 3D",
-  "shot": "shots/cent3d.webp",
-  "cat": "ארקייד",
-  "desc": "נדל פותל בשדה פטריות תלת-מימדי - כל פגיעה מפצלת",
-  "url": "games/centipede-3d-game/",
-  "added": 84,
-  "slug": "centipede-3d-game",
-  "source": "https://github.com/chunchila/centipede-3d-game"
- },
- {
-  "name": "מגן טילים 3D",
-  "shot": "shots/mis3d.webp",
-  "cat": "ארקייד",
-  "desc": "געו בשמיים לשגר יירוטים - הגנו על הערים",
-  "url": "games/missile-command-3d-game/",
-  "added": 85,
-  "slug": "missile-command-3d-game",
-  "source": "https://github.com/chunchila/missile-command-3d-game"
- },
- {
-  "name": "קמה והפירמידה הבוהקת",
-  "shot": "shots/chroma.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו על קוביות הפירמידה והדליקו אותן בזהב - והיזהרו מנחש הצללים",
-  "url": "games/chroma-hop-quest-game/",
-  "added": 86,
-  "slug": "chroma-hop-quest-game",
-  "source": "https://github.com/chunchila/chroma-hop-quest-game"
- },
- {
-  "name": "מולי כורה הקריסטלים",
-  "shot": "shots/mole.webp",
-  "cat": "ארקייד",
-  "desc": "חפרו מנהרות, אספו קריסטלים והיזהרו מסלעים נופלים ומעטלפים",
-  "url": "games/mole-miner-dig-game/",
-  "added": 87,
-  "slug": "mole-miner-dig-game",
-  "source": "https://github.com/chunchila/mole-miner-dig-game"
- },
- {
-  "name": "רוכבי היונקים",
-  "shot": "shots/bird.webp",
-  "cat": "ארקייד",
-  "desc": "פרפרו גבוה מעל העמק - מי שגבוה יותר מנצח בהתנגשות",
-  "url": "games/hummingbird-riders-game/",
-  "added": 88,
-  "slug": "hummingbird-riders-game",
-  "source": "https://github.com/chunchila/hummingbird-riders-game"
- },
- {
-  "name": "משמר הזוהר",
-  "shot": "shots/comet.webp",
-  "cat": "ארקייד",
-  "desc": "פוצצו את עטלפי השביט והצילו את גורי הזוהר של העמק",
-  "url": "games/comet-rescue-game/",
-  "added": 89,
-  "slug": "comet-rescue-game",
-  "source": "https://github.com/chunchila/comet-rescue-game"
- },
- {
-  "name": "בר הכוכבים",
-  "shot": "shots/starbar.webp",
-  "cat": "ארקייד",
-  "desc": "החליקו כוסות זוהרות לאורחים החוצמנים לפני שיגיעו לקצה הדלפק",
-  "url": "games/star-bar-rush-game/",
-  "added": 90,
-  "slug": "star-bar-rush-game",
-  "source": "https://github.com/chunchila/star-bar-rush-game"
- },
- {
-  "name": "פיסטוק והפיגומים",
-  "shot": "shots/squirrel.webp",
-  "cat": "ארקייד",
-  "desc": "טפסו בסולמות וקפצו מעל גזעים בדרך לאגוז הענק",
-  "url": "games/squirrel-scaffold-game/",
-  "added": 91,
-  "slug": "squirrel-scaffold-game",
-  "source": "https://github.com/chunchila/squirrel-scaffold-game"
- },
- {
-  "name": "בריחה מהמעבדה",
-  "shot": "shots/lab.webp",
-  "cat": "ארקייד",
-  "desc": "ברחו מתשעה חדרי מעבדה ופוצצו את רובוטי האבטחה",
-  "url": "games/lab-escape-maze-game/",
-  "added": 92,
-  "slug": "lab-escape-maze-game",
-  "source": "https://github.com/chunchila/lab-escape-maze-game"
- },
- {
-  "name": "גדר הזוהר",
-  "shot": "shots/fencer.webp",
-  "cat": "ארקייד",
-  "desc": "טוו גדרות זוהר וכבשו את הלילה לפני שהניצוץ יגיע",
-  "url": "games/light-fencer-game/",
-  "added": 93,
-  "slug": "light-fencer-game",
-  "source": "https://github.com/chunchila/light-fencer-game"
- },
- {
-  "name": "צפצפית בדיונות",
-  "shot": "shots/buggy.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו מעל סלעים ובורות במרוץ השקיעה של הדיונות",
-  "url": "games/dune-buggy-patrol-game/",
-  "added": 94,
-  "slug": "dune-buggy-patrol-game",
-  "source": "https://github.com/chunchila/dune-buggy-patrol-game"
- },
- {
-  "name": "שף רולדה והעוגה המתרוממת",
-  "shot": "shots/cake.webp",
-  "cat": "ארקייד",
-  "desc": "הפילו שכבות ביסקוויט, קצפת, תותים ושוקולד אל מגש ההגשה - והיזהרו מהעכברושים הרעבים",
-  "url": "games/cake-stack-bakery-game/",
-  "added": 95,
-  "slug": "cake-stack-bakery-game",
-  "source": "https://github.com/chunchila/cake-stack-bakery-game"
- },
- {
-  "name": "קוקו ומלחמת הבלונים",
-  "shot": "shots/balloon.webp",
-  "cat": "ארקייד",
-  "desc": "ירו חצים ופצלו בלונים קופצים עד שהאחרון מתפוצץ - בלי לגעת!",
-  "url": "games/balloon-dart-split-game/",
-  "added": 96,
-  "slug": "balloon-dart-split-game",
-  "source": "https://github.com/chunchila/balloon-dart-split-game"
- },
- {
-  "name": "פינגו וטיפוס הקרח",
-  "shot": "shots/penguin.webp",
-  "cat": "ארקייד",
-  "desc": "קפצו בין מדפי הקרח, שברו בלוקים מנצנצים והגיעו לדגל בפסגה",
-  "url": "games/penguin-peak-climb-game/",
-  "added": 97,
-  "slug": "penguin-peak-climb-game",
-  "source": "https://github.com/chunchila/penguin-peak-climb-game"
- },
- {
-  "name": "ביבי וארגזי היער",
-  "shot": "shots/beaver.webp",
-  "cat": "ארקייד",
-  "desc": "דחפו ארגזי עץ מתגלגלים וחסלו את הזאבים הרעבים בסבך",
-  "url": "games/beaver-log-maze-game/",
-  "added": 98,
-  "slug": "beaver-log-maze-game",
-  "source": "https://github.com/chunchila/beaver-log-maze-game"
- },
- {
-  "name": "דרקוני ובועות הקסם",
-  "shot": "shots/bubble.webp",
-  "cat": "ארקייד",
-  "desc": "הניחו בועות קסם, פנו שיחים, מצאו את המפתח וצאו בשער הטירה",
-  "url": "games/bubble-bomb-maze-game/",
-  "added": 99,
-  "slug": "bubble-bomb-maze-game",
-  "source": "https://github.com/chunchila/bubble-bomb-maze-game"
- },
- {
-  "name": "יויו יונת הדואר",
-  "shot": "shots/pigeon.webp",
-  "cat": "ארקייד",
-  "desc": "עפו לאורך הרחוב, התחמקו ממכשולים והשליכו מכתבים לתיבות הזוהרות",
-  "url": "games/pigeon-post-delivery-game/",
-  "added": 100,
-  "slug": "pigeon-post-delivery-game",
-  "source": "https://github.com/chunchila/pigeon-post-delivery-game"
- }
+  {
+    "name": "וורדל",
+    "shot": "shots/wordle.webp",
+    "cat": "מילים",
+    "desc": "פאזל המילים היומי - נחשו את המילה בשישה ניסיונות",
+    "url": "games/wordle-hebrew/",
+    "added": 1,
+    "slug": "wordle-hebrew",
+    "source": "https://github.com/chunchila/wordle-hebrew"
+  },
+  {
+    "name": "מילולי",
+    "shot": "shots/miluli.webp",
+    "cat": "מילים",
+    "desc": "משחק ערבוב מילים - כמה מילים תצליחו להרכיב?",
+    "url": "games/word-scramble-he/",
+    "added": 2,
+    "slug": "word-scramble-he",
+    "source": "https://github.com/chunchila/word-scramble-he"
+  },
+  {
+    "name": "בזק טריוויה",
+    "shot": "shots/trivia.webp",
+    "cat": "טריוויה",
+    "desc": "שאלות טריוויה במירוץ נגד השעון",
+    "url": "games/trivia-blitz/",
+    "added": 3,
+    "slug": "trivia-blitz",
+    "source": "https://github.com/chunchila/trivia-blitz"
+  },
+  {
+    "name": "חשבון בזק",
+    "shot": "shots/math.webp",
+    "cat": "טריוויה",
+    "desc": "ספרינט חשבון - כמה תרגילים תפתרו בדקה?",
+    "url": "games/math-blitz/",
+    "added": 4,
+    "slug": "math-blitz",
+    "source": "https://github.com/chunchila/math-blitz"
+  },
+  {
+    "name": "זרימה",
+    "shot": "shots/flow.webp",
+    "cat": "פאזל",
+    "desc": "חברו את הנקודות בלי לחצות קווים",
+    "url": "games/flow-connect/",
+    "added": 5,
+    "slug": "flow-connect",
+    "source": "https://github.com/chunchila/flow-connect"
+  },
+  {
+    "name": "סודוקו מאסטר",
+    "shot": "shots/sudoku.webp",
+    "cat": "פאזל",
+    "desc": "סודוקו קלאסי בכל רמת קושי",
+    "url": "games/sudoku/",
+    "added": 6,
+    "slug": "sudoku",
+    "source": "https://github.com/chunchila/sudoku"
+  },
+  {
+    "name": "מיון צבעים",
+    "shot": "shots/colorsort.webp",
+    "cat": "פאזל",
+    "desc": "מיינו את הנוזלים לבקבוקים הנכונים",
+    "url": "games/color-sort-bottles-he/",
+    "added": 7,
+    "slug": "color-sort-bottles-he",
+    "source": "https://github.com/chunchila/color-sort-bottles-he"
+  },
+  {
+    "name": "פיצוץ בלוקים",
+    "shot": "shots/blocks.webp",
+    "cat": "פאזל",
+    "desc": "פוצצו בלוקים ופנו את הלוח",
+    "url": "games/block-puzzle-hebrew/",
+    "added": 8,
+    "slug": "block-puzzle-hebrew",
+    "source": "https://github.com/chunchila/block-puzzle-hebrew"
+  },
+  {
+    "name": "שובר הניאון",
+    "shot": "shots/neon.webp",
+    "cat": "ארקייד",
+    "desc": "ארקייד ניאון - שברו את כל הלבנים",
+    "url": "games/neon-breaker/",
+    "added": 9,
+    "slug": "neon-breaker",
+    "source": "https://github.com/chunchila/neon-breaker"
+  },
+  {
+    "name": "מלכודות!",
+    "shot": "shots/malchodot.webp",
+    "cat": "ארקייד",
+    "desc": "פלטפורמר מלכודות - שרדו את כל השלבים",
+    "url": "games/trap-platformer/",
+    "added": 22,
+    "slug": "trap-platformer",
+    "source": "https://github.com/chunchila/trap-platformer"
+  },
+  {
+    "name": "דינוש הקפצן",
+    "shot": "shots/dinojump.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו, התחמקו ושברו שיאים",
+    "url": "games/dino-jumper/",
+    "added": 11,
+    "slug": "dino-jumper",
+    "source": "https://github.com/chunchila/dino-jumper"
+  },
+  {
+    "name": "ארבע בשורה",
+    "shot": "shots/four.webp",
+    "cat": "אסטרטגיה",
+    "desc": "הקלאסיקה נגד המחשב - ארבעה ברצף מנצחים",
+    "url": "games/connect-four-ai/",
+    "added": 12,
+    "slug": "connect-four-ai",
+    "source": "https://github.com/chunchila/connect-four-ai"
+  },
+  {
+    "name": "קרב היסודות",
+    "shot": "shots/elements.webp",
+    "cat": "קלפים",
+    "desc": "דו-קרב קלפים של אש, מים, אדמה ואוויר",
+    "url": "games/elemental-clash/",
+    "added": 13,
+    "slug": "elemental-clash",
+    "source": "https://github.com/chunchila/elemental-clash"
+  },
+  {
+    "name": "אותות",
+    "shot": "shots/otot.webp",
+    "cat": "זיכרון",
+    "desc": "משחק זיכרון - עקבו אחרי הרצף ושחזרו אותו",
+    "url": "games/signals-memory/",
+    "added": 14,
+    "slug": "signals-memory",
+    "source": "https://github.com/chunchila/signals-memory"
+  },
+  {
+    "name": "כפר המטבעות",
+    "shot": "shots/coinvillage.webp",
+    "cat": "טייקון וסימולציה",
+    "desc": "בנו כפר שמדפיס מטבעות",
+    "url": "games/coin-village/",
+    "added": 15,
+    "slug": "coin-village",
+    "source": "https://github.com/chunchila/coin-village"
+  },
+  {
+    "name": "לונה פארק טייקון",
+    "shot": "shots/lunapark.webp",
+    "cat": "טייקון וסימולציה",
+    "desc": "הקימו את לונה פארק החלומות שלכם",
+    "url": "games/luna-park-tycoon/",
+    "added": 16,
+    "slug": "luna-park-tycoon",
+    "source": "https://github.com/chunchila/luna-park-tycoon"
+  },
+  {
+    "name": "פארק דינו",
+    "shot": "shots/dinopark.webp",
+    "cat": "טייקון וסימולציה",
+    "desc": "משחק Idle Tycoon - פארק הדינוזאורים שלכם",
+    "url": "games/dino-park-idle-tycoon/",
+    "added": 17,
+    "slug": "dino-park-idle-tycoon",
+    "source": "https://github.com/chunchila/dino-park-idle-tycoon"
+  },
+  {
+    "name": "בית הקפה שלי",
+    "shot": "shots/cafe.webp",
+    "cat": "טייקון וסימולציה",
+    "desc": "סימולציית בית קפה - מכמהן ועד אספרסו",
+    "url": "games/coffee-shop-sim/",
+    "added": 18,
+    "slug": "coffee-shop-sim",
+    "source": "https://github.com/chunchila/coffee-shop-sim"
+  },
+  {
+    "name": "דינו Merge",
+    "shot": "shots/dinomerge.webp",
+    "cat": "מיזוג",
+    "desc": "גן האבולוציה - מזגו דינוזאורים וגלו מינים חדשים",
+    "url": "games/dino-merge-evolution/",
+    "added": 19,
+    "slug": "dino-merge-evolution",
+    "source": "https://github.com/chunchila/dino-merge-evolution"
+  },
+  {
+    "name": "בית הקפה מיזוג",
+    "shot": "shots/cafemerge.webp",
+    "cat": "מיזוג",
+    "desc": "משחק מיזוג - מזגו מנות ובנו את בית הקפה",
+    "url": "games/cafe-merge-game/",
+    "added": 20,
+    "slug": "cafe-merge-game",
+    "source": "https://github.com/chunchila/cafe-merge-game"
+  },
+  {
+    "name": "ההרפתקה הגדולה",
+    "shot": "shots/k-adventure.webp",
+    "cat": "ילדים",
+    "desc": "אוניקס והדרקונים - רוצו, קפצו וירו כדורי צל כדי להציל את ביצת הדרקון!",
+    "url": "games/adventure/",
+    "added": 23,
+    "slug": "adventure",
+    "source": "https://dino-games-phi.vercel.app/games/adventure/"
+  },
+  {
+    "name": "זיכרון דינוזאורים",
+    "shot": "shots/k-memory.webp",
+    "cat": "ילדים",
+    "desc": "מצאו זוגות של דינוזאורים",
+    "url": "games/memory/",
+    "added": 24,
+    "slug": "memory",
+    "source": "https://dino-games-phi.vercel.app/games/memory/"
+  },
+  {
+    "name": "ספירת ביצים",
+    "shot": "shots/k-eggs.webp",
+    "cat": "ילדים",
+    "desc": "כמה ביצים יש? ספרו ובחרו את התשובה",
+    "url": "games/eggs/",
+    "added": 25,
+    "slug": "eggs",
+    "source": "https://dino-games-phi.vercel.app/games/eggs/"
+  },
+  {
+    "name": "של מי הצל?",
+    "shot": "shots/k-shadow.webp",
+    "cat": "ילדים",
+    "desc": "נחשו את הדינוזאור לפי הצל שלו",
+    "url": "games/shadow/",
+    "added": 26,
+    "slug": "shadow",
+    "source": "https://dino-games-phi.vercel.app/games/shadow/"
+  },
+  {
+    "name": "האכילו את הדינוזאור",
+    "shot": "shots/k-feed.webp",
+    "cat": "ילדים",
+    "desc": "מי אוהב מה? האכילו כל דינוזאור במאכל שלו",
+    "url": "games/feed/",
+    "added": 27,
+    "slug": "feed",
+    "source": "https://dino-games-phi.vercel.app/games/feed/"
+  },
+  {
+    "name": "גרום והסדרות",
+    "shot": "shots/k-sequence.webp",
+    "cat": "ילדים",
+    "desc": "מה בא אחר כך? השלימו את הסדרה",
+    "url": "games/sequence/",
+    "added": 28,
+    "slug": "sequence",
+    "source": "https://dino-games-phi.vercel.app/games/sequence/"
+  },
+  {
+    "name": "מבוך הקריסטלים",
+    "shot": "shots/k-maze.webp",
+    "cat": "ילדים",
+    "desc": "מצאו את הדרך במבוך",
+    "url": "games/maze/",
+    "added": 29,
+    "slug": "maze",
+    "source": "https://dino-games-phi.vercel.app/games/maze/"
+  },
+  {
+    "name": "מגדל הבלוקים",
+    "shot": "shots/stacktower.webp",
+    "cat": "ארקייד",
+    "desc": "בנו את המגדל הכי גבוה - עצרו את הבלוק בדיוק ברגע הנכון",
+    "url": "games/stack-tower-timing-game/",
+    "added": 30,
+    "slug": "stack-tower-timing-game",
+    "source": "https://github.com/chunchila/stack-tower-timing-game"
+  },
+  {
+    "name": "מוקשים קלאסי",
+    "shot": "shots/minesweeper.webp",
+    "cat": "פאזל",
+    "desc": "מטאטאים קלאסי - מצאו את כל המוקשים בלי לפספס",
+    "url": "games/minesweeper-classic-hebrew/",
+    "added": 31,
+    "slug": "minesweeper-classic-hebrew",
+    "source": "https://github.com/chunchila/minesweeper-classic-hebrew"
+  },
+  {
+    "name": "נחש ניאון",
+    "shot": "shots/neonsnake.webp",
+    "cat": "ארקייד",
+    "desc": "הנחש הזוהר - אכלו, גדלו ואל תתנגשו בקיר",
+    "url": "games/neon-snake-arcade-game/",
+    "added": 32,
+    "slug": "neon-snake-arcade-game",
+    "source": "https://github.com/chunchila/neon-snake-arcade-game"
+  },
+  {
+    "name": "2048",
+    "shot": "shots/merge2048.webp",
+    "cat": "מיזוג",
+    "desc": "מזגו מספרים זהים והגיעו ל-2048",
+    "url": "games/merge-2048-numbers-game/",
+    "added": 33,
+    "slug": "merge-2048-numbers-game",
+    "source": "https://github.com/chunchila/merge-2048-numbers-game"
+  },
+  {
+    "name": "יורה החלל",
+    "shot": "shots/spaceshooter.webp",
+    "cat": "ארקייד",
+    "desc": "הגנו על הגלקסיה מפני גלי האויבים",
+    "url": "games/space-shooter-defense-game/",
+    "added": 34,
+    "slug": "space-shooter-defense-game",
+    "source": "https://github.com/chunchila/space-shooter-defense-game"
+  },
+  {
+    "name": "שועל הנינג'ה",
+    "shot": "shots/foxninja.webp",
+    "cat": "ארקייד",
+    "desc": "רוצו וקפצו על הגגות - כמה רחוק תגיעו?",
+    "url": "games/fox-ninja-rooftop-runner/",
+    "added": 35,
+    "slug": "fox-ninja-rooftop-runner",
+    "source": "https://github.com/chunchila/fox-ninja-rooftop-runner"
+  },
+  {
+    "name": "התוכי הפיראט",
+    "shot": "shots/parrot.webp",
+    "cat": "ילדים",
+    "desc": "עזרו לתוכי הפיראט לאסוף את כל המטבעות",
+    "url": "games/pirate-parrot-coin-catcher/",
+    "added": 36,
+    "slug": "pirate-parrot-coin-catcher",
+    "source": "https://github.com/chunchila/pirate-parrot-coin-catcher"
+  },
+  {
+    "name": "חתול החלל",
+    "shot": "shots/spacecat.webp",
+    "cat": "ילדים",
+    "desc": "חתול אמיץ מתחמק מאסטרואידים בחלל",
+    "url": "games/space-cat-asteroid-dodger/",
+    "added": 37,
+    "slug": "space-cat-asteroid-dodger",
+    "source": "https://github.com/chunchila/space-cat-asteroid-dodger"
+  },
+  {
+    "name": "ינשוף הקוסמים",
+    "shot": "shots/owl.webp",
+    "cat": "זיכרון",
+    "desc": "מצאו את זוגות הקלפים הקסומים",
+    "url": "games/wizard-owl-memory-spells/",
+    "added": 38,
+    "slug": "wizard-owl-memory-spells",
+    "source": "https://github.com/chunchila/wizard-owl-memory-spells"
+  },
+  {
+    "name": "מכת מפלצות",
+    "shot": "shots/whack.webp",
+    "cat": "ארקייד",
+    "desc": "המפלצות צצות - חבטו בהן לפני שהן בורחות",
+    "url": "games/monster-whack-arcade-game/",
+    "added": 39,
+    "slug": "monster-whack-arcade-game",
+    "source": "https://github.com/chunchila/monster-whack-arcade-game"
+  },
+  {
+    "name": "מרוץ הכביש 3D",
+    "shot": "shots/race3d.webp",
+    "cat": "ארקייד",
+    "desc": "האיצו בכביש המהיר והתחמקו מהמכוניות",
+    "url": "games/car-racing-3d-highway-game/",
+    "added": 40,
+    "slug": "car-racing-3d-highway-game",
+    "source": "https://github.com/chunchila/car-racing-3d-highway-game"
+  },
+  {
+    "name": "הדבורה המעופפת",
+    "shot": "shots/bee.webp",
+    "cat": "ארקייד",
+    "desc": "לחצו לעוף - טסו בין הצינורות בלי לגעת",
+    "url": "games/honey-bee-flappy-flight-game/",
+    "added": 41,
+    "slug": "honey-bee-flappy-flight-game",
+    "source": "https://github.com/chunchila/honey-bee-flappy-flight-game"
+  },
+  {
+    "name": "כבה את האורות",
+    "shot": "shots/lightsout.webp",
+    "cat": "פאזל",
+    "desc": "כבו את כל הנורות בלוח - פאזל לוגי ממכר",
+    "url": "games/lights-out-puzzle-hebrew/",
+    "added": 42,
+    "slug": "lights-out-puzzle-hebrew",
+    "source": "https://github.com/chunchila/lights-out-puzzle-hebrew"
+  },
+  {
+    "name": "הוקי אוויר",
+    "shot": "shots/hockey.webp",
+    "cat": "ארקייד",
+    "desc": "הוקי אוויר מהיר מול המחשב - ראשון ל-7 מנצח",
+    "url": "games/air-hockey-vs-ai-game/",
+    "added": 43,
+    "slug": "air-hockey-vs-ai-game",
+    "source": "https://github.com/chunchila/air-hockey-vs-ai-game"
+  },
+  {
+    "name": "סיימון הצבעים",
+    "shot": "shots/simon.webp",
+    "cat": "זיכרון",
+    "desc": "זכרו את רצף הצבעים וחזרו עליו",
+    "url": "games/simon-colors-memory-game/",
+    "added": 44,
+    "slug": "simon-colors-memory-game",
+    "source": "https://github.com/chunchila/simon-colors-memory-game"
+  },
+  {
+    "name": "בלוקים נופלים",
+    "shot": "shots/tetris.webp",
+    "cat": "ארקייד",
+    "desc": "סדרו את הבלוקים הנופלים ומלאו שורות",
+    "url": "games/falling-blocks-tetris-game/",
+    "added": 45,
+    "slug": "falling-blocks-tetris-game",
+    "source": "https://github.com/chunchila/falling-blocks-tetris-game"
+  },
+  {
+    "name": "ריצת הדינוזאור 3D",
+    "shot": "shots/dino3d.webp",
+    "cat": "ילדים",
+    "desc": "טי-רקס רץ בג'ונגל - קפצו, התחמקו ואספו ביצים",
+    "url": "games/dinosaur-jungle-3d-runner-game/",
+    "added": 46,
+    "slug": "dinosaur-jungle-3d-runner-game",
+    "source": "https://github.com/chunchila/dinosaur-jungle-3d-runner-game"
+  },
+  {
+    "name": "שובר הלבנים",
+    "shot": "shots/breakout.webp",
+    "cat": "ארקייד",
+    "desc": "שברו את כל הלבנים עם הכדור והמשטח",
+    "url": "games/breakout-bricks-arcade-game/",
+    "added": 47,
+    "slug": "breakout-bricks-arcade-game",
+    "source": "https://github.com/chunchila/breakout-bricks-arcade-game"
+  },
+  {
+    "name": "יורה הבועות",
+    "shot": "shots/bubbles.webp",
+    "cat": "ארקייד",
+    "desc": "ירו בועות ופוצצו 3 או יותר באותו צבע",
+    "url": "games/bubble-shooter-pop-game/",
+    "added": 48,
+    "slug": "bubble-shooter-pop-game",
+    "source": "https://github.com/chunchila/bubble-shooter-pop-game"
+  },
+  {
+    "name": "נינג'ת הפירות",
+    "shot": "shots/fruit.webp",
+    "cat": "ארקייד",
+    "desc": "חתכו פירות באמצע האוויר - וזהרו מהפצצות",
+    "url": "games/fruit-slice-ninja-game/",
+    "added": 49,
+    "slug": "fruit-slice-ninja-game",
+    "source": "https://github.com/chunchila/fruit-slice-ninja-game"
+  },
+  {
+    "name": "הצפרדע חוצה את הכביש",
+    "shot": "shots/frog.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו בין מכוניות ובולי עץ אל החוף הנגדי",
+    "url": "games/frog-road-crossing-game/",
+    "added": 50,
+    "slug": "frog-road-crossing-game",
+    "source": "https://github.com/chunchila/frog-road-crossing-game"
+  },
+  {
+    "name": "ארבע בשורה 2",
+    "shot": "shots/four2.webp",
+    "cat": "אסטרטגיה",
+    "desc": "ארבע בשורה מול מחשב חכם - מי ינצח?",
+    "url": "games/connect-four-vs-ai-game/",
+    "added": 51,
+    "slug": "connect-four-vs-ai-game",
+    "source": "https://github.com/chunchila/connect-four-vs-ai-game"
+  },
+  {
+    "name": "אריחי הפסנתר",
+    "shot": "shots/piano.webp",
+    "cat": "ארקייד",
+    "desc": "געו באריחים הנופלים בקצב - בלי לפספס אף אחד",
+    "url": "games/piano-tiles-rhythm-game/",
+    "added": 52,
+    "slug": "piano-tiles-rhythm-game",
+    "source": "https://github.com/chunchila/piano-tiles-rhythm-game"
+  },
+  {
+    "name": "פאזל ההזזה",
+    "shot": "shots/slide15.webp",
+    "cat": "פאזל",
+    "desc": "סדרו את המספרים 1-15 בלוח ההזזה הקלאסי",
+    "url": "games/sliding-puzzle-15-game/",
+    "added": 53,
+    "slug": "sliding-puzzle-15-game",
+    "source": "https://github.com/chunchila/sliding-puzzle-15-game"
+  },
+  {
+    "name": "האיש התלוי",
+    "shot": "shots/hangman.webp",
+    "cat": "מילים",
+    "desc": "נחשו את המילה העברית לפני שהאיש נתלה - עם רמזים",
+    "url": "games/hangman-hebrew-words-game/",
+    "added": 54,
+    "slug": "hangman-hebrew-words-game",
+    "source": "https://github.com/chunchila/hangman-hebrew-words-game"
+  },
+  {
+    "name": "מיזוג אבני החן",
+    "shot": "shots/match3.webp",
+    "cat": "מיזוג",
+    "desc": "החליפו אבני חן וצרו שורות של שלוש לפני שנגמרים המהלכים",
+    "url": "games/match-3-jewel-swap-game/",
+    "added": 55,
+    "slug": "match-3-jewel-swap-game",
+    "source": "https://github.com/chunchila/match-3-jewel-swap-game"
+  },
+  {
+    "name": "קליעה לסל",
+    "shot": "shots/hoops.webp",
+    "cat": "ארקייד",
+    "desc": "העיפו את הכדור לסל - רצפים מכפילים נקודות",
+    "url": "games/basketball-flick-hoops-game/",
+    "added": 56,
+    "slug": "basketball-flick-hoops-game",
+    "source": "https://github.com/chunchila/basketball-flick-hoops-game"
+  },
+  {
+    "name": "קרב צוללות",
+    "shot": "shots/battleship.webp",
+    "cat": "אסטרטגיה",
+    "desc": "הטביעו את צי האויב לפני שהוא מטביע את שלכם",
+    "url": "games/battleship-navy-fleet-game/",
+    "added": 57,
+    "slug": "battleship-navy-fleet-game",
+    "source": "https://github.com/chunchila/battleship-navy-fleet-game"
+  },
+  {
+    "name": "מצאו את הגוון",
+    "shot": "shots/spot.webp",
+    "cat": "ארקייד",
+    "desc": "אחד הריבועים שונה - מצאו אותו לפני שהזמן נגמר",
+    "url": "games/spot-different-color-game/",
+    "added": 58,
+    "slug": "spot-different-color-game",
+    "source": "https://github.com/chunchila/spot-different-color-game"
+  },
+  {
+    "name": "דוחף הארגזים",
+    "shot": "shots/sokoban.webp",
+    "cat": "פאזל",
+    "desc": "דחפו את הארגזים אל המטרות - בלי להיתקע",
+    "url": "games/sokoban-box-pusher-game/",
+    "added": 59,
+    "slug": "sokoban-box-pusher-game",
+    "source": "https://github.com/chunchila/sokoban-box-pusher-game"
+  },
+  {
+    "name": "פיצוח הקוד",
+    "shot": "shots/mastermind.webp",
+    "cat": "פאזל",
+    "desc": "פצחו את קוד הצבעים הסודי ב-10 ניסיונות",
+    "url": "games/mastermind-code-breaker-game/",
+    "added": 60,
+    "slug": "mastermind-code-breaker-game",
+    "source": "https://github.com/chunchila/mastermind-code-breaker-game"
+  },
+  {
+    "name": "מיני גולף",
+    "shot": "shots/golf.webp",
+    "cat": "ארקייד",
+    "desc": "חמש גומות, קירות וחול - כמה מכות יצא לכם?",
+    "url": "games/mini-golf-putt-game/",
+    "added": 61,
+    "slug": "mini-golf-putt-game",
+    "source": "https://github.com/chunchila/mini-golf-putt-game"
+  },
+  {
+    "name": "דמקה אלופים",
+    "shot": "shots/checkers.webp",
+    "cat": "אסטרטגיה",
+    "desc": "דמקה קלאסית מול מחשב חכם - אכילה חובה!",
+    "url": "games/checkers-ai-game/",
+    "added": 62,
+    "slug": "checkers-ai-game",
+    "source": "https://github.com/chunchila/checkers-ai-game"
+  },
+  {
+    "name": "בלאק ג'ק 21",
+    "shot": "shots/blackjack.webp",
+    "cat": "קלפים",
+    "desc": "התקרבו ל-21 בלי לחרוג - הדילר עוצר ב-17",
+    "url": "games/blackjack-21-cards-game/",
+    "added": 63,
+    "slug": "blackjack-21-cards-game",
+    "source": "https://github.com/chunchila/blackjack-21-cards-game"
+  },
+  {
+    "name": "מבוך המילים",
+    "shot": "shots/wordsearch.webp",
+    "cat": "מילים",
+    "desc": "מצאו 8 מילים חבויות בלוח האותיות",
+    "url": "games/hebrew-word-search-game/",
+    "added": 64,
+    "slug": "hebrew-word-search-game",
+    "source": "https://github.com/chunchila/hebrew-word-search-game"
+  },
+  {
+    "name": "אופנועי אור",
+    "shot": "shots/tron.webp",
+    "cat": "ארקייד",
+    "desc": "מירוץ אופנועי אור מול ה-AI - הישרדו אחרונים",
+    "url": "games/tron-light-cycles-game/",
+    "added": 65,
+    "slug": "tron-light-cycles-game",
+    "source": "https://github.com/chunchila/tron-light-cycles-game"
+  },
+  {
+    "name": "באולינג סטרייק",
+    "shot": "shots/bowling.webp",
+    "cat": "ספורט",
+    "desc": "העיפו את הכדור והפילו את כל הקלטות",
+    "url": "games/bowling-strike-game/",
+    "added": 66,
+    "slug": "bowling-strike-game",
+    "source": "https://github.com/chunchila/bowling-strike-game"
+  },
+  {
+    "name": "רברסי מאסטר",
+    "shot": "shots/reversi.webp",
+    "cat": "אסטרטגיה",
+    "desc": "הפכו את הלוח מול ה-AI החכם",
+    "url": "games/reversi-othello-game/",
+    "added": 67,
+    "slug": "reversi-othello-game",
+    "source": "https://github.com/chunchila/reversi-othello-game"
+  },
+  {
+    "name": "נונוגרם",
+    "shot": "shots/nonogram.webp",
+    "cat": "פאזל",
+    "desc": "פיצוח תמונות לפי מספרים - פיקרוס ממכר",
+    "url": "games/nonogram-picross-game/",
+    "added": 68,
+    "slug": "nonogram-picross-game",
+    "source": "https://github.com/chunchila/nonogram-picross-game"
+  },
+  {
+    "name": "נחיתה על הירח",
+    "shot": "shots/lunar.webp",
+    "cat": "ארקייד",
+    "desc": "נחיתה עדינה על המשטח לפני שנגמר הדלק",
+    "url": "games/lunar-descent-game/",
+    "added": 69,
+    "slug": "lunar-descent-game",
+    "source": "https://github.com/chunchila/lunar-descent-game"
+  },
+  {
+    "name": "קשת אלופים",
+    "shot": "shots/archery.webp",
+    "cat": "ספורט",
+    "desc": "חץ וקשת עם רוח משתנה - פגעו במרכז המטרה",
+    "url": "games/archery-wind-game/",
+    "added": 70,
+    "slug": "archery-wind-game",
+    "source": "https://github.com/chunchila/archery-wind-game"
+  },
+  {
+    "name": "מגן הטירה",
+    "shot": "shots/castle.webp",
+    "cat": "אסטרטגיה",
+    "desc": "הציבו מגדלים ועצרו את גלי האויבים",
+    "url": "games/castle-defense-game/",
+    "added": 71,
+    "slug": "castle-defense-game",
+    "source": "https://github.com/chunchila/castle-defense-game"
+  },
+  {
+    "name": "שש-בש",
+    "shot": "shots/backgammon.webp",
+    "cat": "אסטרטגיה",
+    "desc": "הקלאסיקה האהובה מול המחשב - קוביות, אכילות והוצאות",
+    "url": "games/backgammon-shesh-besh-game/",
+    "added": 72,
+    "slug": "backgammon-shesh-besh-game",
+    "source": "https://github.com/chunchila/backgammon-shesh-besh-game"
+  },
+  {
+    "name": "איקס עיגול אולטימטיבי",
+    "shot": "shots/megattt.webp",
+    "cat": "אסטרטגיה",
+    "desc": "תשעה לוחות איקס עיגול באחד - זכו בשלושה ברצף",
+    "url": "games/mega-tic-tac-toe-game/",
+    "added": 73,
+    "slug": "mega-tic-tac-toe-game",
+    "source": "https://github.com/chunchila/mega-tic-tac-toe-game"
+  },
+  {
+    "name": "מסוק במערה",
+    "shot": "shots/copter.webp",
+    "cat": "ארקייד",
+    "desc": "החזיקו לעלות, שחררו לרדת - אל תגעו בקירות",
+    "url": "games/copter-cave-game/",
+    "added": 74,
+    "slug": "copter-cave-game",
+    "source": "https://github.com/chunchila/copter-cave-game"
+  },
+  {
+    "name": "קפיצת צבעים",
+    "shot": "shots/colorswitch.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו דרך הטבעות רק בצבע של הכדור",
+    "url": "games/color-switch-jump-game/",
+    "added": 75,
+    "slug": "color-switch-jump-game",
+    "source": "https://github.com/chunchila/color-switch-jump-game"
+  },
+  {
+    "name": "אסטרואידים",
+    "shot": "shots/asteroids.webp",
+    "cat": "ארקייד",
+    "desc": "פוצצו אסטרואידים לפני שהם פוגעים בספינה",
+    "url": "games/asteroids-shooter-game/",
+    "added": 76,
+    "slug": "asteroids-shooter-game",
+    "source": "https://github.com/chunchila/asteroids-shooter-game"
+  },
+  {
+    "name": "פולשי החלל 3D",
+    "shot": "shots/inv3d.webp",
+    "cat": "ארקייד",
+    "desc": "הפלישה הקלאסית בתלת-מימד - הזיזו את הספינה וירו לפני שהפולשים מגיעים",
+    "url": "games/space-invaders-3d-game/",
+    "added": 77,
+    "slug": "space-invaders-3d-game",
+    "source": "https://github.com/chunchila/space-invaders-3d-game"
+  },
+  {
+    "name": "נחש הקוביות 3D",
+    "shot": "shots/snake3d.webp",
+    "cat": "ארקייד",
+    "desc": "נחש תלת-מימדי על לוח קוביות - אספו אוכל ואל תתנגשו",
+    "url": "games/snake-3d-cubes-game/",
+    "added": 78,
+    "slug": "snake-3d-cubes-game",
+    "source": "https://github.com/chunchila/snake-3d-cubes-game"
+  },
+  {
+    "name": "שובר הלבנים 3D",
+    "shot": "shots/break3d.webp",
+    "cat": "ארקייד",
+    "desc": "קיר לבנים תלת-מימדי, כדור זוהר ומחבט - שברו הכול",
+    "url": "games/breakout-3d-bricks-game/",
+    "added": 79,
+    "slug": "breakout-3d-bricks-game",
+    "source": "https://github.com/chunchila/breakout-3d-bricks-game"
+  },
+  {
+    "name": "צפרדע 3D",
+    "shot": "shots/frog3d.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו בין מכוניות תלת-מימדיות עד חוף הליליות",
+    "url": "games/frogger-3d-crossing-game/",
+    "added": 80,
+    "slug": "frogger-3d-crossing-game",
+    "source": "https://github.com/chunchila/frogger-3d-crossing-game"
+  },
+  {
+    "name": "פקמן 3D",
+    "shot": "shots/pac3d.webp",
+    "cat": "ארקייד",
+    "desc": "המבוך הקלאסי בתלת-מימד - אכלו נקודות וברחו מהרוחות",
+    "url": "games/pacman-3d-maze-game/",
+    "added": 81,
+    "slug": "pacman-3d-maze-game",
+    "source": "https://github.com/chunchila/pacman-3d-maze-game"
+  },
+  {
+    "name": "גלקסי 3D",
+    "shot": "shots/gal3d.webp",
+    "cat": "ארקייד",
+    "desc": "מבנה אויב בעומק, צוללים לתקוף - פוצצו אותם",
+    "url": "games/galaga-3d-dive-game/",
+    "added": 82,
+    "slug": "galaga-3d-dive-game",
+    "source": "https://github.com/chunchila/galaga-3d-dive-game"
+  },
+  {
+    "name": "פונג 3D",
+    "shot": "shots/pong3d.webp",
+    "cat": "ארקייד",
+    "desc": "המשחק הראשון בהיסטוריה, עכשיו עם עומק - ראשון ל-7",
+    "url": "games/pong-3d-table-game/",
+    "added": 83,
+    "slug": "pong-3d-table-game",
+    "source": "https://github.com/chunchila/pong-3d-table-game"
+  },
+  {
+    "name": "נדל 3D",
+    "shot": "shots/cent3d.webp",
+    "cat": "ארקייד",
+    "desc": "נדל פותל בשדה פטריות תלת-מימדי - כל פגיעה מפצלת",
+    "url": "games/centipede-3d-game/",
+    "added": 84,
+    "slug": "centipede-3d-game",
+    "source": "https://github.com/chunchila/centipede-3d-game"
+  },
+  {
+    "name": "מגן טילים 3D",
+    "shot": "shots/mis3d.webp",
+    "cat": "ארקייד",
+    "desc": "געו בשמיים לשגר יירוטים - הגנו על הערים",
+    "url": "games/missile-command-3d-game/",
+    "added": 85,
+    "slug": "missile-command-3d-game",
+    "source": "https://github.com/chunchila/missile-command-3d-game"
+  },
+  {
+    "name": "קמה והפירמידה הבוהקת",
+    "shot": "shots/chroma.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו על קוביות הפירמידה והדליקו אותן בזהב - והיזהרו מנחש הצללים",
+    "url": "games/chroma-hop-quest-game/",
+    "added": 86,
+    "slug": "chroma-hop-quest-game",
+    "source": "https://github.com/chunchila/chroma-hop-quest-game"
+  },
+  {
+    "name": "מולי כורה הקריסטלים",
+    "shot": "shots/mole.webp",
+    "cat": "ארקייד",
+    "desc": "חפרו מנהרות, אספו קריסטלים והיזהרו מסלעים נופלים ומעטלפים",
+    "url": "games/mole-miner-dig-game/",
+    "added": 87,
+    "slug": "mole-miner-dig-game",
+    "source": "https://github.com/chunchila/mole-miner-dig-game"
+  },
+  {
+    "name": "רוכבי היונקים",
+    "shot": "shots/bird.webp",
+    "cat": "ארקייד",
+    "desc": "פרפרו גבוה מעל העמק - מי שגבוה יותר מנצח בהתנגשות",
+    "url": "games/hummingbird-riders-game/",
+    "added": 88,
+    "slug": "hummingbird-riders-game",
+    "source": "https://github.com/chunchila/hummingbird-riders-game"
+  },
+  {
+    "name": "משמר הזוהר",
+    "shot": "shots/comet.webp",
+    "cat": "ארקייד",
+    "desc": "פוצצו את עטלפי השביט והצילו את גורי הזוהר של העמק",
+    "url": "games/comet-rescue-game/",
+    "added": 89,
+    "slug": "comet-rescue-game",
+    "source": "https://github.com/chunchila/comet-rescue-game"
+  },
+  {
+    "name": "בר הכוכבים",
+    "shot": "shots/starbar.webp",
+    "cat": "ארקייד",
+    "desc": "החליקו כוסות זוהרות לאורחים החוצמנים לפני שיגיעו לקצה הדלפק",
+    "url": "games/star-bar-rush-game/",
+    "added": 90,
+    "slug": "star-bar-rush-game",
+    "source": "https://github.com/chunchila/star-bar-rush-game"
+  },
+  {
+    "name": "פיסטוק והפיגומים",
+    "shot": "shots/squirrel.webp",
+    "cat": "ארקייד",
+    "desc": "טפסו בסולמות וקפצו מעל גזעים בדרך לאגוז הענק",
+    "url": "games/squirrel-scaffold-game/",
+    "added": 91,
+    "slug": "squirrel-scaffold-game",
+    "source": "https://github.com/chunchila/squirrel-scaffold-game"
+  },
+  {
+    "name": "בריחה מהמעבדה",
+    "shot": "shots/lab.webp",
+    "cat": "ארקייד",
+    "desc": "ברחו מתשעה חדרי מעבדה ופוצצו את רובוטי האבטחה",
+    "url": "games/lab-escape-maze-game/",
+    "added": 92,
+    "slug": "lab-escape-maze-game",
+    "source": "https://github.com/chunchila/lab-escape-maze-game"
+  },
+  {
+    "name": "גדר הזוהר",
+    "shot": "shots/fencer.webp",
+    "cat": "ארקייד",
+    "desc": "טוו גדרות זוהר וכבשו את הלילה לפני שהניצוץ יגיע",
+    "url": "games/light-fencer-game/",
+    "added": 93,
+    "slug": "light-fencer-game",
+    "source": "https://github.com/chunchila/light-fencer-game"
+  },
+  {
+    "name": "צפצפית בדיונות",
+    "shot": "shots/buggy.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו מעל סלעים ובורות במרוץ השקיעה של הדיונות",
+    "url": "games/dune-buggy-patrol-game/",
+    "added": 94,
+    "slug": "dune-buggy-patrol-game",
+    "source": "https://github.com/chunchila/dune-buggy-patrol-game"
+  },
+  {
+    "name": "שף רולדה והעוגה המתרוממת",
+    "shot": "shots/cake.webp",
+    "cat": "ארקייד",
+    "desc": "הפילו שכבות ביסקוויט, קצפת, תותים ושוקולד אל מגש ההגשה - והיזהרו מהעכברושים הרעבים",
+    "url": "games/cake-stack-bakery-game/",
+    "added": 95,
+    "slug": "cake-stack-bakery-game",
+    "source": "https://github.com/chunchila/cake-stack-bakery-game"
+  },
+  {
+    "name": "קוקו ומלחמת הבלונים",
+    "shot": "shots/balloon.webp",
+    "cat": "ארקייד",
+    "desc": "ירו חצים ופצלו בלונים קופצים עד שהאחרון מתפוצץ - בלי לגעת!",
+    "url": "games/balloon-dart-split-game/",
+    "added": 96,
+    "slug": "balloon-dart-split-game",
+    "source": "https://github.com/chunchila/balloon-dart-split-game"
+  },
+  {
+    "name": "פינגו וטיפוס הקרח",
+    "shot": "shots/penguin.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו בין מדפי הקרח, שברו בלוקים מנצנצים והגיעו לדגל בפסגה",
+    "url": "games/penguin-peak-climb-game/",
+    "added": 97,
+    "slug": "penguin-peak-climb-game",
+    "source": "https://github.com/chunchila/penguin-peak-climb-game"
+  },
+  {
+    "name": "ביבי וארגזי היער",
+    "shot": "shots/beaver.webp",
+    "cat": "ארקייד",
+    "desc": "דחפו ארגזי עץ מתגלגלים וחסלו את הזאבים הרעבים בסבך",
+    "url": "games/beaver-log-maze-game/",
+    "added": 98,
+    "slug": "beaver-log-maze-game",
+    "source": "https://github.com/chunchila/beaver-log-maze-game"
+  },
+  {
+    "name": "דרקוני ובועות הקסם",
+    "shot": "shots/bubble.webp",
+    "cat": "ארקייד",
+    "desc": "הניחו בועות קסם, פנו שיחים, מצאו את המפתח וצאו בשער הטירה",
+    "url": "games/bubble-bomb-maze-game/",
+    "added": 99,
+    "slug": "bubble-bomb-maze-game",
+    "source": "https://github.com/chunchila/bubble-bomb-maze-game"
+  },
+  {
+    "name": "יויו יונת הדואר",
+    "shot": "shots/pigeon.webp",
+    "cat": "ארקייד",
+    "desc": "עפו לאורך הרחוב, התחמקו ממכשולים והשליכו מכתבים לתיבות הזוהרות",
+    "url": "games/pigeon-post-delivery-game/",
+    "added": 100,
+    "slug": "pigeon-post-delivery-game",
+    "source": "https://github.com/chunchila/pigeon-post-delivery-game"
+  },
+  {
+    "name": "מימו העש ודו-קרב הלילה",
+    "shot": "shots/moth.webp",
+    "cat": "ארקייד",
+    "desc": "עשו מעל העננים, פגעו בעטלפים מלמעלה ופנו את הגל",
+    "url": "games/moth-midnight-duel-game/",
+    "added": 101,
+    "slug": "moth-midnight-duel-game",
+    "source": "https://github.com/chunchila/moth-midnight-duel-game"
+  },
+  {
+    "name": "קיקי ומסעדת הסושי",
+    "shot": "shots/sushi.webp",
+    "cat": "ארקייד",
+    "desc": "תפסו חתיכות סושי מהסרט וסדרו שלוש ברצף בתיבת הבנטו",
+    "url": "games/sushi-stack-catch-game/",
+    "added": 102,
+    "slug": "sushi-stack-catch-game",
+    "source": "https://github.com/chunchila/sushi-stack-catch-game"
+  },
+  {
+    "name": "טאבי וצינורות הגינה",
+    "shot": "shots/pipe.webp",
+    "cat": "ארקייד",
+    "desc": "הניחו צינורות לפני שהמים יוצאים והשקו את כל הפרחים",
+    "url": "games/garden-pipe-flow-game/",
+    "added": 103,
+    "slug": "garden-pipe-flow-game",
+    "source": "https://github.com/chunchila/garden-pipe-flow-game"
+  },
+  {
+    "name": "רוקי ומקדש האגוזים",
+    "shot": "shots/raccoon.webp",
+    "cat": "ארקייד",
+    "desc": "אספו אגוזים במקדש, חפרו בורות והתחמקו מהקופים",
+    "url": "games/raccoon-temple-treasure-game/",
+    "added": 104,
+    "slug": "raccoon-temple-treasure-game",
+    "source": "https://github.com/chunchila/raccoon-temple-treasure-game"
+  },
+  {
+    "name": "קרלו ומערבולת הים",
+    "shot": "shots/whirl.webp",
+    "cat": "ארקייד",
+    "desc": "שמרו על שפת המערבולת וירו פגזי פנינה בעלי החיים",
+    "url": "games/whirlpool-rim-defense-game/",
+    "added": 105,
+    "slug": "whirlpool-rim-defense-game",
+    "source": "https://github.com/chunchila/whirlpool-rim-defense-game"
+  }
 ]

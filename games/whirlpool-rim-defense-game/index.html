@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>קרלו ומערבולת הים</title>
+<style>
+html,body{margin:0;height:100%;background:#03121f;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#07304a 0%,#02101c 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(2,16,28,.85);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#9be7ff;text-shadow:0 3px 18px #38b6ff55}
+.ov h2{font-size:16px;margin:0 0 16px;color:#8fd6b8;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#d2ecf8;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#38b6ff,#4de3c2);color:#04202e;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px -6px #38b6ff88}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#6fa0b8;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+#ctl{position:absolute;left:0;right:0;bottom:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px calc(14px + env(safe-area-inset-bottom));z-index:4;pointer-events:none}
+#ctl .grp{display:flex;gap:10px;pointer-events:auto}
+#ctl button{width:62px;height:62px;border-radius:50%;border:1px solid #ffffff2e;background:#ffffff14;color:#fff;font-size:22px;font-weight:800;backdrop-filter:blur(8px)}
+#ctl button:active{background:#38b6ff55}
+#ctl #bFire{width:76px;height:76px;background:#38b6ff2e;border-color:#38b6ff66;font-size:15px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hWave">גל 1</div><div id="hLives"></div></div>
+<div id="ctl">
+  <div class="grp">
+    <button id="bL" aria-label="שמאלה">◀</button>
+    <button id="bR" aria-label="ימינה">▶</button>
+  </div>
+  <div class="grp">
+    <button id="bFire" aria-label="ירי">פגז</button>
+  </div>
+</div>
+<div id="ovStart" class="ov">
+  <h1>קרלו ומערבולת הים</h1>
+  <h2>שומר שפת המערבולת</h2>
+  <p>קרלו הסרטן משוטט על שפת המערבולת. צורפי ים וקוצנים מטפסים במסלולים מהעומק החוצה — ירו בהם פגזי פנינה לפני שיגיעו לשפה. אלה שמגיעים זוחלים על השפה לעבר קרלו. הזיזו את קרלו עם החצים וגעו ב״פגז״ כדי לירות במסלול הנוכחי.</p>
+  <button class="btn" id="bStart">צוללים פנימה</button>
+  <div class="small" id="best"></div>
+</div>
+<div id="ovOver" class="ov hidden">
+  <h1>המערבולת בלעה</h1>
+  <h2 id="overStats"></h2>
+  <button class="btn" id="bAgain">שוב לשפה</button>
+</div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){const maxW=480;let w=Math.min(innerWidth,maxW),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;}
+addEventListener('resize',resize);resize();
+const TAU=Math.PI*2,LANES=12,RINGS=7;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='menu',score=0,lives=3,wave=1,best=+(localStorage.getItem('whirlBest')||0);
+let pl=0,plF=0,bullets=[],enemies=[],parts=[],spawnQueue=0,spawnT=0,cool=0,shake=0,flash=0,inv=0;
+const held={l:0,r:0};
+function cxp(){return W/2;}function cyp(){return H*.44;}
+function radius(){return Math.min(W,H)*.36;}
+function startWave(){
+  enemies=[];bullets=[];parts=[];
+  spawnQueue=Math.min(6+wave*2,20);spawnT=.6;plF=0;pl=0;
+}
+function startGame(){score=0;lives=3;wave=1;phase='play';startWave();upd();document.getElementById('ovStart').classList.add('hidden');document.getElementById('ovOver').classList.add('hidden');document.getElementById('hud').classList.remove('hidden');document.getElementById('ctl').style.display='flex';}
+function showOver(){best=Math.max(best,score);localStorage.setItem('whirlBest',best);document.getElementById('overStats').textContent=`ניקוד ${score} · הגעתם לגל ${wave} · שיא ${best}`;document.getElementById('ovOver').classList.remove('hidden');document.getElementById('hud').classList.add('hidden');document.getElementById('ctl').style.display='none';}
+function upd(){document.getElementById('hScore').textContent=score+' ♦';document.getElementById('hWave').textContent='גל '+wave;document.getElementById('hLives').textContent='♥'.repeat(Math.max(lives,0));}
+document.getElementById('bStart').onclick=startGame;
+document.getElementById('bAgain').onclick=startGame;
+if(best)document.getElementById('best').textContent='השיא שלכם: '+best;
+function spawnEnemy(){
+  const lane=Math.floor(rnd(0,LANES));
+  const kind=Math.random()<.72?'urchin':'jelly';
+  enemies.push({lane,d:0.03,spd:rnd(.045,.06)+wave*.008,kind,crawl:0,cdir:0,wob:rnd(0,TAU)});
+}
+function fire(){
+  if(phase!=='play'||cool>0)return;
+  cool=.28;
+  bullets.push({lane:pl,d:1});
+}
+function hurt(){
+  if(inv>0)return;
+  lives--;shake=.4;inv=1.6;upd();
+  for(let i=0;i<14;i++)parts.push({x:cxp(),y:cyp(),a:rnd(0,TAU),d:1,vx:rnd(-160,160),vy:rnd(-160,160),t:.7,c:'#9be7ff'});
+  if(lives<=0){phase='over';showOver();}
+}
+function bindHold(id,key){
+  const b=document.getElementById(id);
+  const on=e=>{e.preventDefault();held[key]=1;};
+  const off=e=>{e.preventDefault();held[key]=0;};
+  b.addEventListener('touchstart',on,{passive:false});b.addEventListener('touchend',off,{passive:false});b.addEventListener('touchcancel',off,{passive:false});
+  b.addEventListener('mousedown',on);b.addEventListener('mouseup',off);b.addEventListener('mouseleave',off);
+}
+bindHold('bL','l');bindHold('bR','r');
+document.getElementById('bFire').addEventListener('touchstart',e=>{e.preventDefault();fire();},{passive:false});
+document.getElementById('bFire').addEventListener('mousedown',fire);
+// tap on canvas sides also moves
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(phase!=='play')return;const r=cv.getBoundingClientRect();const x=e.changedTouches[0].clientX-r.left;if(x<W/2)held.l=1;else held.r=1;},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();held.l=held.r=0;},{passive:false});
+function ptOn(lane,d){
+  const a=(lane/LANES)*TAU-Math.PI/2;
+  const r=d*radius();
+  return[cxp()+Math.cos(a)*r,cyp()+Math.sin(a)*r,a];
+}
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min((now-last)/1000,.05);last=now;
+  if(phase==='play'){
+    cool=Math.max(0,cool-dt);inv=Math.max(0,inv-dt);
+    if(held.l)plF-=dt*5.5;if(held.r)plF+=dt*5.5;
+    plF=(plF%LANES+LANES)%LANES;
+    pl=Math.round(plF)%LANES;
+    if(spawnQueue>0){spawnT-=dt;if(spawnT<=0){spawnT=Math.max(.4,1.5-wave*.12);spawnQueue--;spawnEnemy();}}
+    for(const b of bullets)b.d-=dt*2.6;
+    for(const e of enemies){
+      if(e.crawl>0){
+        e.crawl-=dt;
+        e.lane=(e.lane+e.cdir*dt*1.6+LANES)%LANES;
+        if(Math.abs(((e.lane-plF+LANES+6)%LANES)-6)>5.4)hurt(),e.dead=true;
+        continue;
+      }
+      e.d+=e.spd*dt;
+      e.wob+=dt*4;
+      if(e.d>=1){e.crawl=3.2;e.cdir=Math.random()<.5?-1:1;e.d=1;}
+    }
+    // bullet hits
+    for(const b of bullets){
+      for(const e of enemies){
+        if(e.dead||b.dead)continue;
+        if(e.crawl<=0&&e.lane===b.lane&&Math.abs(e.d-b.d)<.09){
+          e.dead=b.dead=true;score+=e.kind==='jelly'?150:100;flash=.1;
+          const[x,y]=ptOn(e.lane,e.d);
+          for(let i=0;i<8;i++)parts.push({x,y,vx:rnd(-140,140),vy:rnd(-140,140),t:rnd(.3,.6),c:e.kind==='jelly'?'#e08aff':'#7dffce'});
+        }
+      }
+    }
+    bullets=bullets.filter(b=>!b.dead&&b.d>0.02);
+    enemies=enemies.filter(e=>!e.dead);
+    if(spawnQueue===0&&enemies.length===0){wave++;score+=250;startWave();upd();}
+    for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
+    parts=parts.filter(p=>p.t>0);
+    shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+  }
+  draw(now/1000);
+}
+function draw(t){
+  cx.save();
+  if(shake>0)cx.translate(rnd(-6,6)*shake*4,rnd(-6,6)*shake*4);
+  const g=cx.createRadialGradient(cxp(),cyp(),10,cxp(),cyp(),Math.max(W,H)*.8);
+  g.addColorStop(0,'#0a3d5c');g.addColorStop(.5,'#052640');g.addColorStop(1,'#020f1a');
+  cx.fillStyle=g;cx.fillRect(-10,-10,W+20,H+20);
+  // web rings
+  for(let i=1;i<=RINGS;i++){
+    const d=i/RINGS;
+    cx.strokeStyle=`rgba(80,190,255,${.08+d*.16})`;cx.lineWidth=1.4;
+    cx.beginPath();
+    for(let l=0;l<LANES;l++){
+      const[x,y]=ptOn(l,d*(1+.04*Math.sin(t*1.4+l)));
+      l?cx.lineTo(x,y):cx.moveTo(x,y);
+    }
+    cx.closePath();cx.stroke();
+  }
+  // lanes
+  cx.strokeStyle='rgba(80,190,255,.14)';cx.lineWidth=1;
+  for(let l=0;l<LANES;l++){const[x1,y1]=ptOn(l,.06),[x2,y2]=ptOn(l,1);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();}
+  // vortex center
+  cx.save();cx.translate(cxp(),cyp());cx.rotate(t*1.2);
+  for(let i=0;i<5;i++){cx.strokeStyle=`rgba(120,220,255,${.3-i*.05})`;cx.lineWidth=2.4;cx.beginPath();cx.arc(0,0,8+i*7,i*.9,i*.9+3.6);cx.stroke();}
+  cx.restore();
+  // rim
+  cx.strokeStyle='rgba(160,235,255,.5)';cx.lineWidth=3;cx.beginPath();
+  for(let l=0;l<LANES;l++){const[x,y]=ptOn(l,1);l?cx.lineTo(x,y):cx.moveTo(x,y);}
+  cx.closePath();cx.stroke();
+  // enemies
+  for(const e of enemies){
+    const[x,y]=ptOn(e.lane,e.d);
+    const s=6+e.d*12;
+    if(e.kind==='urchin'){
+      cx.save();cx.translate(x,y);cx.rotate(t*2+e.wob);
+      cx.strokeStyle='#7dffce';cx.lineWidth=2;
+      for(let i=0;i<8;i++){const a=i/8*TAU;cx.beginPath();cx.moveTo(Math.cos(a)*s*.4,Math.sin(a)*s*.4);cx.lineTo(Math.cos(a)*s,Math.sin(a)*s);cx.stroke();}
+      cx.fillStyle='#2a8a6a';cx.beginPath();cx.arc(0,0,s*.45,0,TAU);cx.fill();
+      cx.restore();
+    }else{
+      cx.save();cx.translate(x,y);
+      const wob=Math.sin(e.wob)*s*.14;
+      cx.fillStyle='#e08affcc';cx.beginPath();cx.ellipse(wob,0,s*.55,s*.42,0,0,TAU);cx.fill();
+      cx.strokeStyle='#e08aff88';cx.lineWidth=1.6;
+      for(let i=-1;i<2;i++){cx.beginPath();cx.moveTo(wob+i*s*.22,s*.3);cx.quadraticCurveTo(wob+i*s*.22+Math.sin(t*5+i)*4,s*.8,wob+i*s*.22,s*1.1);cx.stroke();}
+      cx.restore();
+    }
+  }
+  // bullets
+  for(const b of bullets){
+    const[x,y]=ptOn(b.lane,b.d);
+    cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y,3.6,0,TAU);cx.fill();
+    cx.fillStyle='#9be7ff88';cx.beginPath();cx.arc(x,y,6.5,0,TAU);cx.fill();
+  }
+  // player crab on rim
+  const[px,py,pa]=ptOn(plF,1);
+  cx.save();cx.translate(px,py);cx.rotate(pa+Math.PI/2);
+  if(inv>0&&Math.floor(inv*10)%2===0)cx.globalAlpha=.35;
+  cx.fillStyle='#ff7a5c';
+  cx.beginPath();cx.ellipse(0,0,13,10,0,0,TAU);cx.fill();
+  cx.fillStyle='#ff9678';cx.beginPath();cx.ellipse(0,-2,9,6,0,0,TAU);cx.fill();
+  // claws
+  cx.fillStyle='#ff7a5c';
+  cx.beginPath();cx.arc(-13,-8,5,0,TAU);cx.arc(13,-8,5,0,TAU);cx.fill();
+  // eyes
+  cx.strokeStyle='#ff7a5c';cx.lineWidth=2;cx.beginPath();cx.moveTo(-4,-8);cx.lineTo(-5,-14);cx.moveTo(4,-8);cx.lineTo(5,-14);cx.stroke();
+  cx.fillStyle='#101c26';cx.beginPath();cx.arc(-5,-15,2.2,0,TAU);cx.arc(5,-15,2.2,0,TAU);cx.fill();
+  // legs
+  cx.strokeStyle='#e0654a';cx.lineWidth=2;
+  for(let i=0;i<3;i++){const o=-8+i*8;cx.beginPath();cx.moveTo(o,6);cx.lineTo(o-4,12+Math.sin(t*8+i)*2);cx.stroke();}
+  cx.restore();
+  for(const p of parts){cx.globalAlpha=Math.max(p.t*1.7,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.6,0,TAU);cx.fill();}
+  cx.globalAlpha=1;
+  if(flash>0){cx.fillStyle=`rgba(160,235,255,${flash*1.4})`;cx.fillRect(-10,-10,W+20,H+20);}
+  cx.restore();
+}
+requestAnimationFrame(loop);
+// ---- test hooks ----
+window.__game={
+  get phase(){return phase},
+  state(){return{phase,score,lives,wave,lane:pl,laneF:plF,enemies:enemies.map(e=>({lane:e.lane,d:e.d,kind:e.kind,crawl:e.crawl})),bullets:bullets.length,spawnQueue}},
+  start:startGame,
+  hold(k,v){held[k]=v?1:0;},
+  fire:fire,
+  setLane(l){plF=l;pl=Math.round(l)%LANES;},
+  spawnAt(l){enemies.push({lane:l,d:.9,spd:.05,kind:'urchin',crawl:0,cdir:0,wob:0});},
+  clearWave(){enemies=[];spawnQueue=0;},
+  setLives(n){lives=n;upd();}
+};
+</script>
+</body>
+</html>

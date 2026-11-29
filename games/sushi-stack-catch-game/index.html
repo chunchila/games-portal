@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>קיקי ומסעדת הסושי</title>
+<style>
+html,body{margin:0;height:100%;background:#1a0f14;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#2a1620 0%,#14090f 70%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(20,9,15,.85);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffb3c7;text-shadow:0 3px 18px #ff6b9d55}
+.ov h2{font-size:16px;margin:0 0 16px;color:#ffd9a8;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#f0dfe8;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ff6b9d,#ffb347);color:#2a0a12;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px -6px #ff6b9d88}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#b78fa0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl">מגש 1</div><div id="hLives"></div></div>
+<div id="ovStart" class="ov">
+  <h1>קיקי ומסעדת הסושי</h1>
+  <h2>תפסו, סדרו, התאימו</h2>
+  <p>חתיכות סושי נופלות מהסרט הנע. גררו את המגש של קיקי כדי לתפוס אותן (עד 3 בבת אחת), וגעו בטור כדי להניח חתיכה בתיבת הבנטו. שלוש או יותר מאותו סוג בשורה, עמודה או אלכסון נאכלות בניקוד. חתיכה שנופלת על הרצפה עולה בלב.</p>
+  <button class="btn" id="bStart">פותחים את המסעדה</button>
+  <div class="small" id="best"></div>
+</div>
+<div id="ovOver" class="ov hidden">
+  <h1>המסעדה נסגרה</h1>
+  <h2 id="overStats"></h2>
+  <button class="btn" id="bAgain">מארגן מגש חדש</button>
+</div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){const maxW=480;let w=Math.min(innerWidth,maxW),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;layout();}
+addEventListener('resize',resize);
+const TAU=Math.PI*2,COLS=5,ROWS=5;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const KINDS=[
+ {name:'מאקי',body:'#3f9d5a',inner:'#f6f1e3',dot:'#ff8a5c'},
+ {name:'סלמון',body:'#ff8a5c',inner:'#ffc9a8',dot:'#e85d3d'},
+ {name:'טמגו',body:'#f7c948',inner:'#fde68a',dot:'#d97706'},
+ {name:'טונה',body:'#ef5d7a',inner:'#ffc2d1',dot:'#b91c4c'}];
+let lay={};
+function layout(){
+  const m=14;
+  const beltH=54,dropTop=beltH+m+40,dropBot=H*.46;
+  const cellW=(W-m*2)/COLS;
+  const binTop=H*.56,cellH=(H-binTop-70)/ROWS;
+  lay={m,beltH,dropTop,dropBot,cellW,binTop,cellH,paddleY:dropBot+18};
+}
+resize();
+let phase='menu',score=0,lives=3,level=1,cleared=0,best=+(localStorage.getItem('sushiBest')||0);
+let falling=[],held=[],grid=[],parts=[],spawnT=1,speed=1,padLane=2,padX=0,tarX=0,flash=0,shake=0;
+for(let r=0;r<ROWS;r++){grid.push(new Array(COLS).fill(-1));}
+function laneX(l){return lay.m+lay.cellW*(l+.5);}
+function startGame(){score=0;lives=3;level=1;cleared=0;speed=1;falling=[];held=[];parts=[];spawnT=1;padLane=2;padX=tarX=laneX(2);for(let r=0;r<ROWS;r++)grid[r].fill(-1);phase='play';upd();document.getElementById('ovStart').classList.add('hidden');document.getElementById('ovOver').classList.add('hidden');document.getElementById('hud').classList.remove('hidden');}
+function showOver(){best=Math.max(best,score);localStorage.setItem('sushiBest',best);document.getElementById('overStats').textContent=`ניקוד ${score} · ${cleared} התאמות · שיא ${best}`;document.getElementById('ovOver').classList.remove('hidden');document.getElementById('hud').classList.add('hidden');}
+function upd(){document.getElementById('hScore').textContent=score+' ♦';document.getElementById('hLvl').textContent='מגש '+level;document.getElementById('hLives').textContent='♥'.repeat(Math.max(lives,0));}
+document.getElementById('bStart').onclick=startGame;
+document.getElementById('bAgain').onclick=startGame;
+if(best)document.getElementById('best').textContent='השיא שלכם: '+best;
+function spawn(){const l=Math.floor(rnd(0,COLS));falling.push({lane:l,k:Math.floor(rnd(0,KINDS.length)),y:lay.dropTop,vy:rnd(120,150)*speed});}
+function cellRC(y){const r=Math.floor((y-lay.binTop)/lay.cellH);return r;}
+function dropInto(l){
+  if(!held.length)return false;
+  // find lowest free row in column
+  let row=-1;for(let r=ROWS-1;r>=0;r--){if(grid[r][l]<0){row=r;break;}}
+  if(row<0){shake=.25;return false;}
+  const k=held.pop();grid[row][l]=k;score+=10;
+  for(let i=0;i<6;i++)parts.push({x:laneX(l),y:lay.binTop+lay.cellH*(row+.5),vx:rnd(-60,60),vy:rnd(-120,-20),t:.5,c:KINDS[k].body});
+  resolveMatches();upd();return true;
+}
+function resolveMatches(){
+  const del=new Set();
+  const dirs=[[1,0],[0,1],[1,1],[1,-1]];
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const k=grid[r][c];if(k<0)continue;
+    for(const[dc,dr]of dirs){
+      let n=1,cells=[[r,c]];
+      for(let i=1;i<5;i++){const rr=r+dr*i,cc=c+dc*i;if(rr<0||rr>=ROWS||cc<0||cc>=COLS||grid[rr][cc]!==k)break;n++;cells.push([rr,cc]);}
+      if(n>=3)for(const[rr,cc]of cells)del.add(rr+','+cc);
+    }
+  }
+  if(del.size){
+    let n=0;
+    del.forEach(key=>{const[r,c]=key.split(',').map(Number);const k=grid[r][c];grid[r][c]=-1;n++;for(let i=0;i<8;i++)parts.push({x:laneX(c),y:lay.binTop+lay.cellH*(r+.5),vx:rnd(-140,140),vy:rnd(-200,-30),t:rnd(.4,.8),c:KINDS[k].body});});
+    score+=n*60+(n-3)*40;cleared+=n;flash=.15;
+    // gravity settle
+    for(let c=0;c<COLS;c++){let wr=ROWS-1;for(let r=ROWS-1;r>=0;r--){if(grid[r][c]>=0){grid[wr][c]=grid[r][c];if(wr!==r)grid[r][c]=-1;wr--;}}}
+    const newLevel=1+Math.floor(cleared/12);
+    if(newLevel>level){level=newLevel;speed=1+(level-1)*.22;score+=150;}
+    // chain check
+    resolveMatches();
+  }
+}
+// input: drag to move paddle; quick tap drops top held piece into lane under tap
+let dragStart=null,moved=false;
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+function laneFromX(x){return Math.max(0,Math.min(COLS-1,Math.floor((x-lay.m)/lay.cellW)));}
+cv.addEventListener('touchstart',e=>{e.preventDefault();const p=pt(e.changedTouches[0]);dragStart={x:p.x,y:p.y,t:performance.now()};moved=false;},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();if(phase!=='play'||!dragStart)return;const p=pt(e.changedTouches[0]);if(Math.abs(p.x-dragStart.x)>8)moved=true;tarX=Math.max(lay.m+20,Math.min(W-lay.m-20,p.x));padLane=laneFromX(p.x);},{passive:false});
+cv.addEventListener('touchend',e=>{e.preventDefault();if(phase!=='play'){dragStart=null;return;}const p=pt(e.changedTouches[0]);const quick=performance.now()-dragStart.t<350&&!moved;if(quick)dropInto(laneFromX(p.x));dragStart=null;},{passive:false});
+cv.addEventListener('mousedown',e=>{const p=pt(e);dragStart={x:p.x,y:p.y,t:performance.now()};moved=false;});
+cv.addEventListener('mousemove',e=>{if(!dragStart||phase!=='play')return;const p=pt(e);if(Math.abs(p.x-dragStart.x)>8)moved=true;tarX=Math.max(lay.m+20,Math.min(W-lay.m-20,p.x));padLane=laneFromX(p.x);});
+cv.addEventListener('mouseup',e=>{if(phase==='play'&&dragStart){const p=pt(e);if(performance.now()-dragStart.t<350&&!moved)dropInto(laneFromX(p.x));}dragStart=null;});
+function drawSushi(k,x,y,s,rot){
+  cx.save();cx.translate(x,y);cx.rotate(rot||0);cx.scale(s,s);
+  const K=KINDS[k];
+  cx.fillStyle=K.body;cx.beginPath();cx.roundRect(-14,-10,28,20,7);cx.fill();
+  cx.fillStyle=K.inner;cx.beginPath();cx.ellipse(0,0,9,6,0,0,TAU);cx.fill();
+  cx.fillStyle=K.dot;cx.beginPath();cx.arc(0,0,3.2,0,TAU);cx.fill();
+  cx.restore();
+}
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min((now-last)/1000,.05);last=now;
+  if(phase==='play'){
+    spawnT-=dt;
+    if(spawnT<=0){spawnT=Math.max(.55,1.5-(level-1)*.14);spawn();}
+    padX+=(tarX-padX)*Math.min(1,14*dt);
+    for(const f of falling){
+      f.y+=f.vy*dt;f.vy+=90*dt;
+      // catch: piece reaches paddle level in paddle lane
+      if(f.y>lay.dropBot-6&&f.y<lay.dropBot+22&&Math.abs(laneX(f.lane)-padX)<lay.cellW*.55){
+        if(held.length<3){held.push(f.k);f.caught=true;for(let i=0;i<4;i++)parts.push({x:padX,y:lay.dropBot,vx:rnd(-50,50),vy:rnd(-90,-20),t:.4,c:'#fff'});}
+      }
+      if(f.y>H-20&&!f.caught){
+        f.caught=true;lives--;shake=.3;upd();
+        for(let i=0;i<8;i++)parts.push({x:laneX(f.lane),y:H-30,vx:rnd(-100,100),vy:rnd(-160,-20),t:.6,c:'#888'});
+        if(lives<=0){phase='over';showOver();}
+      }
+    }
+    falling=falling.filter(f=>!f.caught);
+    for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;}
+    parts=parts.filter(p=>p.t>0);
+    shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+  }
+  draw(now/1000);
+}
+function draw(t){
+  cx.save();
+  if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a1620');g.addColorStop(1,'#170b12');cx.fillStyle=g;cx.fillRect(-10,-10,W+20,H+20);
+  // lantern strip
+  for(let i=0;i<6;i++){const x=W*(i+.5)/6;cx.fillStyle=i%2?'#ff6b9d':'#ffb347';cx.beginPath();cx.ellipse(x,26,13,17,0,0,TAU);cx.fill();cx.fillStyle='#00000022';cx.fillRect(x-13,24,26,3);cx.fillRect(x-13,38,26,3);}
+  // conveyor belt
+  cx.fillStyle='#3a2732';cx.fillRect(0,54,W,lay.beltH-14);
+  cx.fillStyle='#523647';for(let x=(t*40)%26-26;x<W;x+=26){cx.fillRect(x,58,10,lay.beltH-22);}
+  cx.fillStyle='#1f1219';cx.fillRect(0,54+lay.beltH-14,W,4);
+  // cat chef kiki peeking over belt
+  cx.save();cx.translate(W-58,52);
+  cx.fillStyle='#f0e6dc';cx.beginPath();cx.arc(0,0,15,Math.PI,0);cx.fill();
+  cx.beginPath();cx.moveTo(-13,-8);cx.lineTo(-9,-20);cx.lineTo(-3,-10);cx.moveTo(13,-8);cx.lineTo(9,-20);cx.lineTo(3,-10);cx.fill();
+  cx.fillStyle='#2b2b2b';cx.beginPath();cx.arc(-5,-4,1.8,0,TAU);cx.arc(5,-4,1.8,0,TAU);cx.fill();
+  cx.restore();
+  // bin (bento box)
+  cx.fillStyle='#40222e';cx.beginPath();cx.roundRect(lay.m-6,lay.binTop-8,W-lay.m*2+12,H-lay.binTop-56,12);cx.fill();
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=laneX(c),y=lay.binTop+lay.cellH*(r+.5);
+    cx.fillStyle='#2a141d';cx.beginPath();cx.roundRect(x-lay.cellW/2+3,y-lay.cellH/2+3,lay.cellW-6,lay.cellH-6,8);cx.fill();
+    if(grid[r][c]>=0)drawSushi(grid[r][c],x,y,Math.min(lay.cellW,lay.cellH)/30*1.05);
+  }
+  // falling pieces
+  for(const f of falling){
+    const x=laneX(f.lane);
+    cx.strokeStyle='#ffffff12';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,lay.dropTop-16);cx.lineTo(x,lay.dropBot);cx.stroke();
+    drawSushi(f.k,x,f.y,1);
+  }
+  // paddle / tray
+  if(phase==='play'||phase==='over'){
+    cx.save();cx.translate(padX,lay.paddleY);
+    cx.fillStyle='#d9a05b';cx.beginPath();cx.roundRect(-lay.cellW*.52,-10,lay.cellW*1.04,14,7);cx.fill();
+    cx.fillStyle='#b07840';cx.fillRect(-lay.cellW*.52,2,lay.cellW*1.04,4);
+    for(let i=0;i<held.length;i++)drawSushi(held[i],-24+i*24,-22,0.85);
+    cx.restore();
+  }
+  // particles
+  for(const p of parts){cx.globalAlpha=Math.max(p.t*1.7,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.6,0,TAU);cx.fill();}
+  cx.globalAlpha=1;
+  if(flash>0){cx.fillStyle=`rgba(255,210,160,${flash*1.6})`;cx.fillRect(-10,-10,W+20,H+20);}
+  cx.restore();
+}
+requestAnimationFrame(loop);
+// ---- test hooks ----
+window.__game={
+  get phase(){return phase},
+  state(){return{phase,score,lives,level,cleared,held:[...held],falling:falling.map(f=>({lane:f.lane,k:f.k,y:Math.round(f.y)})),grid:grid.map(r=>[...r])}},
+  start:startGame,
+  moveTo(l){padLane=l;tarX=laneX(l);padX=laneX(l);},
+  drop:(l)=>dropInto(l),
+  spawnAt(l,k){falling.push({lane:l,k:k,y:lay.dropTop,vy:150*speed});},
+  forceCatch(k){if(held.length<3)held.push(k);},
+  setLives(n){lives=n;upd();}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>טאבי וצינורות הגינה</title>
+<style>
+html,body{margin:0;height:100%;background:#0d1a10;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#14291a 0%,#0a140c 70%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(10,20,12,.85);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#b8e986;text-shadow:0 3px 18px #7ed95755}
+.ov h2{font-size:16px;margin:0 0 16px;color:#8fd0a8;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#d8ecd8;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#7ed957,#38b6a0);color:#06210f;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 8px 24px -6px #7ed95788}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#7ba583;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl">גינה 1</div><div id="hGoal"></div></div>
+<div id="ovStart" class="ov">
+  <h1>טאבי וצינורות הגינה</h1>
+  <h2>המים כבר בדרך</h2>
+  <p>הצבירו חלקי צינור במשבצות כדי לפתוח דרך למים מהברז. געו שוב בחלק שהנחתם כדי לסובב אותו. ככל שהמים יעברו דרך יותר צינורות וישקו יותר פרחים, הניקוד גבוה יותר. אם המים נעצרים מוקדם מדי, הגינה צמאה ומתחילים מחדש.</p>
+  <button class="btn" id="bStart">פותחים את הברז</button>
+  <div class="small" id="best"></div>
+</div>
+<div id="ovOver" class="ov hidden">
+  <h1>הגינה צמאה</h1>
+  <h2 id="overStats"></h2>
+  <button class="btn" id="bAgain">שותלים מחדש</button>
+</div>
+<div id="ovWin" class="ov hidden">
+  <h1>הגינה פורחת</h1>
+  <h2 id="winStats"></h2>
+  <button class="btn" id="bNext">לגינה הבאה</button>
+</div>
+</div>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const COLS=7,ROWS=9,TAU=Math.PI*2;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let lay={};
+function resize(){const maxW=480;let w=Math.min(innerWidth,maxW),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;layout();}
+function layout(){
+  const m=16,top=86;
+  const gw=Math.min(W-m*2,(H-top-150)*COLS/ROWS);
+  const cs=gw/COLS;
+  lay={m,top,gw,cs,ox:(W-gw)/2,qy:top+cs*ROWS+22};
+}
+addEventListener('resize',resize);resize();
+// piece: bitmask of openings N=1,E=2,S=4,W=8. base defs + rotation
+const BASE=[[1|4,'I-V'],[2|8,'I-H'],[1|2,'L'],[1|8,'L'],[4|2,'L'],[4|8,'L'],[1|2|4|8,'X'],[1|2|8,'T'],[1|4|8,'T'],[2|4|8,'T'],[1|2|4,'T']];
+function rotBits(b){let o=0;if(b&1)o|=2;if(b&2)o|=4;if(b&4)o|=8;if(b&8)o|=1;return o;}
+let phase='menu',score=0,level=1,best=+(localStorage.getItem('pipeBest')||0);
+let grid=[],queue=[],flow=[],count=0,goal=14,countdown=8,flowT=0,flowing=false,done=false,parts=[],flowers=new Set(),rocks=new Set(),watered=new Set(),shake=0;
+let srcR=0,srcC=0;
+function newQueue(){queue=[];for(let i=0;i<3;i++)queue.push(BASE[Math.floor(rnd(0,BASE.length))][0]);}
+function buildLevel(){
+  grid=[];for(let r=0;r<ROWS;r++)grid.push(new Array(COLS).fill(0));
+  flow=[];count=0;watered=new Set();done=false;flowing=false;countdown=Math.max(4.5,8-(level-1));flowT=0;
+  rocks=new Set();flowers=new Set();
+  const nRocks=Math.min(level-1,6);
+  while(rocks.size<nRocks){const k=Math.floor(rnd(0,COLS*ROWS));rocks.add(k);}
+  const nF=3+Math.min(level,4);
+  while(flowers.size<nF){const k=Math.floor(rnd(0,COLS*ROWS));if(!rocks.has(k))flowers.add(k);}
+  srcR=Math.floor(rnd(1,ROWS-1));srcC=0;
+  grid[srcR][0]=2|8; // fixed source piece opening east
+  newQueue();upd();
+}
+function startGame(){score=0;level=1;phase='play';buildLevel();document.getElementById('ovStart').classList.add('hidden');document.getElementById('ovOver').classList.add('hidden');document.getElementById('ovWin').classList.add('hidden');document.getElementById('hud').classList.remove('hidden');}
+function nextLevel(){level++;score+=300;phase='play';buildLevel();document.getElementById('ovWin').classList.add('hidden');document.getElementById('hud').classList.remove('hidden');}
+function showOver(){best=Math.max(best,score);localStorage.setItem('pipeBest',best);document.getElementById('overStats').textContent=`ניקוד ${score} · הגעתם לגינה ${level} · שיא ${best}`;document.getElementById('ovOver').classList.remove('hidden');document.getElementById('hud').classList.add('hidden');}
+function showWin(){document.getElementById('winStats').textContent=`${count} צינורות הושקו · ${watered.size} פרחים פתחו · ניקוד ${score}`;document.getElementById('ovWin').classList.remove('hidden');document.getElementById('hud').classList.add('hidden');}
+function upd(){document.getElementById('hScore').textContent=score+' ♦';document.getElementById('hLvl').textContent='גינה '+level;document.getElementById('hGoal').textContent='יעד '+goal+' ⌁';}
+document.getElementById('bStart').onclick=startGame;
+document.getElementById('bAgain').onclick=startGame;
+document.getElementById('bNext').onclick=nextLevel;
+if(best)document.getElementById('best').textContent='השיא שלכם: '+best;
+const DIRS=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]]; // dr,dc,bit,opp
+function stepFlow(){
+  // advance water front: flow entries have {r,c,from}
+  let grew=false;
+  const lastSet=flow.length?[flow[flow.length-1]]:[{r:srcR,c:srcC,from:8}];
+  for(const cur of lastSet){
+    const b=grid[cur.r][cur.c];
+    for(const[dr,dc,bit,opp]of DIRS){
+      if(!(b&bit))continue;
+      const nr=cur.r+dr,nc=cur.c+dc,key=nr*COLS+nc;
+      if(nr<0||nr>=ROWS||nc<0||nc>=COLS)continue;
+      if(rocks.has(key))continue;
+      if(flow.some(f=>f.r===nr&&f.c===nc))continue;
+      if(grid[nr][nc]===0){
+        if(flowers.has(key)&&!watered.has(key)){watered.add(key);score+=120;for(let i=0;i<10;i++)parts.push({x:lay.ox+(nc+.5)*lay.cs,y:lay.top+(nr+.5)*lay.cs,vx:rnd(-80,80),vy:rnd(-160,-40),t:.7,c:'#ffb3d9'});}
+        continue;
+      }
+      if(!(grid[nr][nc]&opp))continue;
+      flow.push({r:nr,c:nc,from:opp});grew=true;
+      if(flowers.has(key)&&!watered.has(key)){watered.add(key);score+=120;for(let i=0;i<10;i++)parts.push({x:lay.ox+(nc+.5)*lay.cs,y:lay.top+(nr+.5)*lay.cs,vx:rnd(-80,80),vy:rnd(-160,-40),t:.7,c:'#ffb3d9'});}
+    }
+  }
+  if(grew){count=flow.length;score+=15;upd();}
+  if(!grew||count>=goal){finish();}
+}
+function finish(){
+  done=true;phase='done';
+  if(count>=goal){showWin();}
+  else{shake=.4;showOver();}
+}
+function place(r,c){
+  if(phase!=='play'||flowing)return;
+  const key=r*COLS+c;
+  if(rocks.has(key)||(r===srcR&&c===srcC))return;
+  if(grid[r][c]!==0){grid[r][c]=rotBits(grid[r][c]);for(let i=0;i<3;i++)parts.push({x:lay.ox+(c+.5)*lay.cs,y:lay.top+(r+.5)*lay.cs,vx:rnd(-40,40),vy:rnd(-60,-10),t:.3,c:'#b8e986'});return;}
+  grid[r][c]=queue.shift();queue.push(BASE[Math.floor(rnd(0,BASE.length))][0]);
+}
+function cellAt(x,y){const c=Math.floor((x-lay.ox)/lay.cs),r=Math.floor((y-lay.top)/lay.cs);if(r<0||r>=ROWS||c<0||c>=COLS)return null;return[r,c];}
+cv.addEventListener('touchstart',e=>{e.preventDefault();if(phase!=='play')return;const r0=cv.getBoundingClientRect();const x=e.changedTouches[0].clientX-r0.left,y=e.changedTouches[0].clientY-r0.top;const cell=cellAt(x,y);if(cell)place(cell[0],cell[1]);},{passive:false});
+cv.addEventListener('mousedown',e=>{if(phase!=='play')return;const r0=cv.getBoundingClientRect();const cell=cellAt(e.clientX-r0.left,e.clientY-r0.top);if(cell)place(cell[0],cell[1]);});
+function drawPipe(b,x,y,cs,water){
+  const c2=cs/2;
+  cx.save();cx.translate(x,y);
+  cx.strokeStyle='#c9a86a';cx.lineWidth=cs*.34;cx.lineCap='round';
+  cx.beginPath();
+  if(b&1){cx.moveTo(c2,c2);cx.lineTo(c2,-2);}
+  if(b&4){cx.moveTo(c2,c2);cx.lineTo(c2,cs+2);}
+  if(b&2){cx.moveTo(c2,c2);cx.lineTo(cs+2,c2);}
+  if(b&8){cx.moveTo(c2,c2);cx.lineTo(-2,c2);}
+  cx.stroke();
+  cx.strokeStyle='#8a6d3b';cx.lineWidth=cs*.1;
+  cx.beginPath();
+  if(b&1){cx.moveTo(c2,c2);cx.lineTo(c2,-2);}
+  if(b&4){cx.moveTo(c2,c2);cx.lineTo(c2,cs+2);}
+  if(b&2){cx.moveTo(c2,c2);cx.lineTo(cs+2,c2);}
+  if(b&8){cx.moveTo(c2,c2);cx.lineTo(-2,c2);}
+  cx.stroke();
+  if(water){
+    cx.strokeStyle='#4db2ff';cx.lineWidth=cs*.16;cx.lineCap='round';
+    cx.beginPath();
+    if(b&1){cx.moveTo(c2,c2);cx.lineTo(c2,0);}
+    if(b&4){cx.moveTo(c2,c2);cx.lineTo(c2,cs);}
+    if(b&2){cx.moveTo(c2,c2);cx.lineTo(cs,c2);}
+    if(b&8){cx.moveTo(c2,c2);cx.lineTo(0,c2);}
+    cx.stroke();
+    cx.fillStyle='#4db2ff';cx.beginPath();cx.arc(c2,c2,cs*.11,0,TAU);cx.fill();
+  }
+  cx.restore();
+}
+function drawFlower(x,y,cs,bloom,t){
+  cx.save();cx.translate(x,y);
+  cx.strokeStyle='#3f7d3f';cx.lineWidth=2.4;cx.beginPath();cx.moveTo(0,cs*.3);cx.lineTo(0,0);cx.stroke();
+  const n=5,pr=bloom?cs*.24:cs*.1;
+  for(let i=0;i<n;i++){const a=i/n*TAU+t*.2;cx.fillStyle=bloom?'#ff9ecb':'#7ba583';cx.beginPath();cx.ellipse(Math.cos(a)*pr*.9,-cs*.14+Math.sin(a)*pr*.9,pr,pr*.62,a,0,TAU);cx.fill();}
+  cx.fillStyle=bloom?'#ffd166':'#a8c6a0';cx.beginPath();cx.arc(0,-cs*.14,cs*.09,0,TAU);cx.fill();
+  cx.restore();
+}
+let last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  let dt=Math.min((now-last)/1000,.05);last=now;
+  if(phase==='play'){
+    if(!flowing){countdown-=dt;if(countdown<=0){flowing=true;flow=[{r:srcR,c:srcC,from:8}];count=1;upd();}}
+    else if(!done){flowT-=dt;if(flowT<=0){flowT=Math.max(.18,.55-(level-1)*.05);stepFlow();}}
+    for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;}
+    parts=parts.filter(p=>p.t>0);
+    shake=Math.max(0,shake-dt);
+  }
+  draw(now/1000);
+}
+function draw(t){
+  cx.save();
+  if(shake>0)cx.translate(rnd(-6,6)*shake*4,rnd(-6,6)*shake*4);
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#14291a');g.addColorStop(1,'#0a1a0e');cx.fillStyle=g;cx.fillRect(-10,-10,W+20,H+20);
+  // soil grid
+  const waterSet=new Set(flow.map(f=>f.r*COLS+f.c));
+  if(!grid.length){cx.restore();return;}
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const x=lay.ox+c*lay.cs,y=lay.top+r*lay.cs,key=r*COLS+c;
+    cx.fillStyle=(r+c)%2?'#22361f':'#1c2e1a';cx.fillRect(x,y,lay.cs-1.5,lay.cs-1.5);
+    if(rocks.has(key)){cx.fillStyle='#5a6660';cx.beginPath();cx.roundRect(x+lay.cs*.16,y+lay.cs*.2,lay.cs*.68,lay.cs*.6,6);cx.fill();cx.fillStyle='#76837c';cx.beginPath();cx.roundRect(x+lay.cs*.24,y+lay.cs*.24,lay.cs*.34,lay.cs*.2,4);cx.fill();continue;}
+    if(grid[r][c]!==0)drawPipe(grid[r][c],x,y,lay.cs,waterSet.has(key));
+    if(flowers.has(key))drawFlower(x+lay.cs/2,y+lay.cs/2,lay.cs,watered.has(key),t);
+  }
+  // source tap
+  const sx=lay.ox-14,sy=lay.top+(srcR+.5)*lay.cs;
+  cx.fillStyle='#8a6d3b';cx.fillRect(sx-16,sy-5,18,10);
+  cx.fillStyle='#c9a86a';cx.beginPath();cx.roundRect(sx-22,sy-13,12,26,4);cx.fill();
+  if(flowing){cx.fillStyle='#4db2ff';cx.fillRect(sx-4,sy-3,8,6);}
+  // countdown ring
+  if(phase==='play'&&!flowing){
+    cx.fillStyle='#fff';cx.font='800 15px system-ui';cx.textAlign='right';
+    cx.fillText('המים יוצאים בעוד '+Math.ceil(countdown),W-16,72);
+    cx.fillStyle='#4db2ff';cx.fillRect(W-16-(countdown/8)*(W-32),78,(countdown/8)*(W-32),4);
+  }
+  // queue
+  cx.fillStyle='#ffffff22';cx.beginPath();cx.roundRect(lay.ox,lay.qy-6,lay.cs*3.4,lay.cs+12,10);cx.fill();
+  for(let i=0;i<queue.length;i++)drawPipe(queue[i],lay.ox+8+i*(lay.cs+6),lay.qy,lay.cs,false);
+  cx.fillStyle='#9fb8a0';cx.font='600 11px system-ui';cx.textAlign='left';
+  cx.fillText('החלקים הבאים · געו במשבצת להנחה, געו בחלק לסיבוב',lay.ox,lay.qy+lay.cs+22);
+  // turtle tabi
+  cx.save();cx.translate(W-54,H-64);
+  cx.fillStyle='#4d8a4d';cx.beginPath();cx.ellipse(0,0,22,16,0,0,TAU);cx.fill();
+  cx.fillStyle='#79b356';cx.beginPath();cx.ellipse(0,-2,16,11,0,0,TAU);cx.fill();
+  cx.fillStyle='#4d8a4d';cx.beginPath();cx.arc(20,-6,8,0,TAU);cx.fill();
+  cx.fillStyle='#101c10';cx.beginPath();cx.arc(23,-8,1.8,0,TAU);cx.fill();
+  cx.restore();
+  for(const p of parts){cx.globalAlpha=Math.max(p.t*1.7,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,2.4,0,TAU);cx.fill();}
+  cx.globalAlpha=1;
+  cx.restore();
+}
+requestAnimationFrame(loop);
+// ---- test hooks ----
+window.__game={
+  get phase(){return phase},
+  state(){return{phase,score,level,count,goal,flowing,done,watered:watered.size,grid:grid.map(r=>[...r]),queue:[...queue],srcR,srcC}},
+  start:startGame,
+  place:place,
+  setCell(r,c,b){grid[r][c]=b;},
+  forceFlow(){countdown=0;},
+  fastFlow(n){for(let i=0;i<n&&phase==='play'&&!done;i++){if(!flowing){flowing=true;flow=[{r:srcR,c:srcC,from:8}];count=1;}stepFlow();}upd();},
+  skipCountdown(){countdown=0.01;}
+};
+</script>
+</body>
+</html>
