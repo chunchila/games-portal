@@ -1028,5 +1028,55 @@
     "added": 105,
     "slug": "whirlpool-rim-defense-game",
     "source": "https://github.com/chunchila/whirlpool-rim-defense-game"
+  },
+  {
+    "name": "נונו ובריכת הדגים",
+    "shot": "shots/fish15.webp",
+    "cat": "ארקייד",
+    "desc": "אכלו דגים קטנים, גדלו ובריחו מהגדולים",
+    "url": "games/fish-tank-eater-game/",
+    "added": 106,
+    "slug": "fish-tank-eater-game",
+    "source": "https://github.com/chunchila/fish-tank-eater-game"
+  },
+  {
+    "name": "פיפ הצפרדע וקפיצות העננים",
+    "shot": "shots/cloud15.webp",
+    "cat": "ארקייד",
+    "desc": "קפצו מענן לענן עד לכוכבים ואל תיפלו",
+    "url": "games/cloud-hop-jump-game/",
+    "added": 107,
+    "slug": "cloud-hop-jump-game",
+    "source": "https://github.com/chunchila/cloud-hop-jump-game"
+  },
+  {
+    "name": "פינבול הגינה של בוצי",
+    "shot": "shots/pin15.webp",
+    "cat": "ארקייד",
+    "desc": "הפעילו את הכנפיים והפילו את הכדור על הפטריות",
+    "url": "games/pinball-garden-flipper-game/",
+    "added": 108,
+    "slug": "pinball-garden-flipper-game",
+    "source": "https://github.com/chunchila/pinball-garden-flipper-game"
+  },
+  {
+    "name": "זוזו הכלב-ים ופאזל הקרח",
+    "shot": "shots/ice15.webp",
+    "cat": "ארקייד",
+    "desc": "החליקו על הקרח ועצרו בדלי הדגים לפני שהזמן נגמר",
+    "url": "games/seal-ice-slide-puzzle-game/",
+    "added": 109,
+    "slug": "seal-ice-slide-puzzle-game",
+    "source": "https://github.com/chunchila/seal-ice-slide-puzzle-game"
+  },
+  {
+    "name": "סנאי הקליעים וגדרות העורבים",
+    "shot": "shots/sling15.webp",
+    "cat": "ארקייד",
+    "desc": "שגרו אגוזים בקלע, הפילו מגדלים וגרשו את העורבים",
+    "url": "games/acorn-sling-crow-knockdown-game/",
+    "added": 110,
+    "slug": "acorn-sling-crow-knockdown-game",
+    "source": "https://github.com/chunchila/acorn-sling-crow-knockdown-game"
   }
 ]

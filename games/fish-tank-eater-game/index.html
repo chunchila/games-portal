@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>נונו ובריכת הדגים</title>
+<style>
+html,body{margin:0;height:100%;background:#031a2b;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#0b4a6e 0%,#031a2b 72%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(3,26,43,.84);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffb347}
+.ov h2{font-size:16px;margin:0 0 16px;color:#4de3c2;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffb347,#4de3c2);color:#10131f;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>נונו ובריכת הדגים</h1><h2>אוכלים קטנים, בורחים מגדולים</h2><p>גררו את נונו הדג הכתום בבריכה. דגים קטנים ממנו הם ארוחה וגורמים לו לגדול. דג גדול ממנו עולה בלב. גדלו מספיק כדי לעבור לבריכה הבאה.</p><button class="btn" id="bStart">צוללים פנימה</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>נונו נבלע</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד בריכה</button></div>
+</div>
+<script>
+'use strict';
+const KEY='fishBest',LIVES=3,LVLWORD='בריכה';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=LIVES,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent=(G&&G.livesText)?G.livesText():'♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=LIVES;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);$('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let P,fish,parts,spawnT,tx,ty;
+G={
+reset(){P={x:W/2,y:H*.55,r:14,inv:1.2,face:1};tx=P.x;ty=P.y;fish=[];parts=[];spawnT=.2;},
+spawnAt(x,y,r,vx){fish.push({x,y,r,vx,hue:rnd(150,330)});},
+step(dt){
+ spawnT-=dt;
+ if(spawnT<=0){spawnT=Math.max(.3,.85-level*.05);const s=Math.random()<.5?-1:1,r=Math.max(7,P.r*rnd(.45,1.75));G.spawnAt(s<0?-r*2:W+r*2,rnd(70,H-40),r,-s*rnd(40,90)*(1+level*.08));}
+ const ox=P.x;P.x+=(tx-P.x)*Math.min(1,9*dt);P.y+=(ty-P.y)*Math.min(1,9*dt);if(Math.abs(P.x-ox)>.2)P.face=P.x>ox?1:-1;
+ P.inv=Math.max(0,P.inv-dt);
+ for(const f of fish){f.x+=f.vx*dt;f.y+=Math.sin(f.x*.03)*20*dt;
+  if(Math.hypot(f.x-P.x,f.y-P.y)<(P.r+f.r)*.8){
+   if(P.r>=f.r*1.05){f.dead=1;score+=Math.round(f.r*5);P.r+=f.r*.07;for(let i=0;i<8;i++)parts.push({x:f.x,y:f.y,vx:rnd(-80,80),vy:rnd(-120,-20),t:.6});
+     if(P.r>=44){level++;P.r=16;score+=300;fish=[];flash=.15;}upd();break;}
+   else if(P.inv<=0){lives--;P.inv=1.6;shake=.3;upd();if(lives<=0)endGame();}
+  }}
+ fish=fish.filter(f=>!f.dead&&f.x>-120&&f.x<W+120);
+ for(const p of parts){p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}parts=parts.filter(p=>p.t>0);
+},
+down(x,y){tx=x;ty=y;},move(x,y){tx=x;ty=y;},
+draw(t){
+ const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0e5f8a');g.addColorStop(1,'#04243a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#ffffff10';for(let i=0;i<5;i++){cx.beginPath();cx.ellipse((i*97+t*14)%(W+80)-40,60+i*30,60,10,0,0,TAU);cx.fill();}
+ cx.fillStyle='#d9b574';cx.fillRect(0,H-26,W,26);cx.fillStyle='#3f9d5a';for(let i=0;i<9;i++){cx.beginPath();cx.ellipse(i*W/8+10,H-30,6,24+Math.sin(t*2+i)*4,Math.sin(t+i)*.15,0,TAU);cx.fill();}
+ const fishAt=(x,y,r,face,body,fin,inv)=>{cx.save();cx.translate(x,y);cx.scale(face,1);if(inv>0&&Math.floor(inv*10)%2==0)cx.globalAlpha=.4;
+  cx.fillStyle=fin;cx.beginPath();cx.moveTo(-r*1.1,0);cx.lineTo(-r*1.9,-r*.7+Math.sin(t*9)*r*.12);cx.lineTo(-r*1.9,r*.7-Math.sin(t*9)*r*.12);cx.fill();
+  cx.fillStyle=body;cx.beginPath();cx.ellipse(0,0,r*1.25,r*.85,0,0,TAU);cx.fill();
+  cx.fillStyle=fin;cx.beginPath();cx.moveTo(-r*.2,-r*.7);cx.lineTo(r*.3,-r*1.15);cx.lineTo(r*.6,-r*.6);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(r*.7,-r*.15,r*.22,0,TAU);cx.fill();cx.fillStyle='#10131f';cx.beginPath();cx.arc(r*.76,-r*.15,r*.1,0,TAU);cx.fill();cx.restore();};
+ for(const f of fish)fishAt(f.x,f.y,f.r,f.vx>0?1:-1,`hsl(${f.hue},65%,${f.r>P.r?45:62}%)`,`hsl(${f.hue},70%,35%)`,0);
+ if(phase!=='menu'){cx.save();cx.shadowColor='#fff';cx.shadowBlur=14;fishAt(P.x,P.y,P.r,P.face,'#ff9f43','#e8590c',P.inv);cx.restore();}
+ for(const p of parts){cx.globalAlpha=Math.max(p.t*1.6,0);cx.fillStyle='#bfefff';cx.beginPath();cx.arc(p.x,p.y,3,0,TAU);cx.fill();}cx.globalAlpha=1;
+},
+state(){return{r:P.r,fish:fish.length,x:P.x,y:P.y};},
+hooks:{spawnAt:(x,y,r,vx)=>G.spawnAt(x,y,r,vx),place(x,y){P.x=tx=x;P.y=ty=y;},setR(r){P.r=r;},noInv(){P.inv=0;},clear(){fish=[];spawnT=99;}}
+};
+
+G.layout&&0;
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>
