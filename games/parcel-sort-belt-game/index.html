@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>בולט ומסוע החבילות</title>
+<style>
+html,body{margin:0;height:100%;background:#0c1424;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#2a3a5a 0%,#0c1424 72%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(12,20,36,.87);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffb347}
+.ov h2{font-size:16px;margin:0 0 16px;color:#6be4ff;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffb347,#6be4ff);color:#10131f;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>בולט ומסוע החבילות</h1><h2>ממיינים לפי צבע</h2><p>חבילות מגיעות על המסוע. געו בחצי השמאלי של המסך כדי לשלוח אותן לפח השמאלי ובחצי הימני לפח הימני. התאימו את צבע הסרט לצבע הפח. מדי כמה שלבים הפחים מתחלפים.</p><button class="btn" id="bStart">מתחילים משמרת</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>המשמרת נגמרה</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">משמרת חדשה</button></div>
+</div>
+<script>
+'use strict';
+const KEY='parcelBest',LIVES=3,LVLWORD='משמרת';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=LIVES,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent=(G&&G.livesText)?G.livesText():'♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=LIVES;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);$('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let items,binL,binR,spawn,sp,combo;
+const COL=['#ff6b6b','#4dabf7'];
+function send(side){if(phase!=='play')return false;const it=items.find(i=>!i.out);if(!it)return false;const want=side==='l'?binL:binR;it.out=side==='l'?-1:1;
+ if(it.k===want){combo++;score+=10+Math.min(combo,10)*2;flash=0;}else{combo=0;lives--;shake=.25;if(lives<=0){upd();endGame();return false;}}
+ const s=Math.floor(score/150)+1;if(s>level){level=s;if(level%2===0){const t=binL;binL=binR;binR=t;}}upd();return true;}
+G={layout(){},
+reset(){items=[];binL=0;binR=1;spawn=.3;sp=110;combo=0;},
+step(dt){sp=110+level*14;spawn-=dt;if(spawn<=0){spawn=Math.max(.55,1.1-level*.06);items.push({k:Math.random()<.5?0:1,y:70,out:0,ox:0});}
+ for(const i of items){if(i.out){i.ox+=i.out*520*dt;}else{i.y+=sp*dt;}}
+ const first=items.find(i=>!i.out);if(first&&first.y>H-190){first.out=first.k===0?-1:1;first.dropped=1;combo=0;lives--;shake=.25;upd();if(lives<=0)endGame();}
+ items=items.filter(i=>Math.abs(i.ox)<400);},
+down(x){send(x<W/2?'l':'r');},
+draw(t){cx.fillStyle='#16213a';cx.fillRect(0,0,W,H);
+ const bw=W*.3,bx0=W/2-60,bx1=W/2+60;cx.fillStyle='#303d5c';cx.fillRect(W/2-60,40,120,H-210);
+ cx.fillStyle='#3d4d72';for(let y=((t*sp)%36)-36;y<H-170;y+=36)cx.fillRect(W/2-60,Math.max(40,y+40),120,6);
+ const bin=(x,k,lab)=>{cx.fillStyle=COL[k];cx.beginPath();cx.roundRect(x,H-170,bw,130,12);cx.fill();cx.fillStyle='#00000040';cx.fillRect(x+8,H-160,bw-16,114);cx.fillStyle='#fff';cx.font='700 13px system-ui';cx.textAlign='center';cx.fillText(lab,x+bw/2,H-52);};
+ bin(8,binL,'שמאל');bin(W-bw-8,binR,'ימין');
+ for(const i of items){const x=W/2+i.ox,y=i.y;cx.save();cx.translate(x,y);cx.fillStyle='#c98836';cx.fillRect(-26,-22,52,44);cx.fillStyle=COL[i.k];cx.fillRect(-26,-5,52,10);cx.fillRect(-5,-22,10,44);cx.strokeStyle='#8a5a1f';cx.lineWidth=2;cx.strokeRect(-26,-22,52,44);cx.restore();}
+ cx.save();cx.translate(W/2,H-110);cx.fillStyle='#8a99c0';cx.beginPath();cx.roundRect(-20,-24,40,48,10);cx.fill();cx.fillStyle='#10131f';cx.beginPath();cx.roundRect(-13,-16,26,16,5);cx.fill();cx.fillStyle='#ffb347';cx.beginPath();cx.arc(-5,-8,3,0,TAU);cx.arc(5,-8,3,0,TAU);cx.fill();cx.fillStyle='#6be4ff';cx.fillRect(-2,-32,4,8);cx.restore();
+ if(combo>2){cx.fillStyle='#ffd166';cx.font='800 16px system-ui';cx.textAlign='center';cx.fillText('רצף '+combo,W/2,30);}},
+state(){const f=items.find(i=>!i.out);return{cur:f?f.k:-1,binL,binR,items:items.length,combo};},
+hooks:{send,clearItems(){items=[];spawn=99;},spawnItem(k,y){items.push({k,y:y||H-230,out:0,ox:0});},swapBins(){const t=binL;binL=binR;binR=t;}}
+};
+
+G.layout&&0;
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

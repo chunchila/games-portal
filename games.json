@@ -1078,5 +1078,55 @@
     "added": 110,
     "slug": "acorn-sling-crow-knockdown-game",
     "source": "https://github.com/chunchila/acorn-sling-crow-knockdown-game"
+  },
+  {
+    "name": "פיקי ועיגול הסיכות",
+    "shot": "shots/pin16.webp",
+    "cat": "ארקייד",
+    "desc": "נעצו סיכות בגזע המסתובב בלי לפגוע בסיכות אחרות",
+    "url": "games/pin-ring-spin-darts-game/",
+    "added": 111,
+    "slug": "pin-ring-spin-darts-game",
+    "source": "https://github.com/chunchila/pin-ring-spin-darts-game"
+  },
+  {
+    "name": "בלי והמנהרה ההפוכה",
+    "shot": "shots/grav16.webp",
+    "cat": "ארקייד",
+    "desc": "הפכו כוח משיכה, רצו על התקרה והרצפה והתחמקו מקוצים",
+    "url": "games/gravity-flip-tunnel-runner-game/",
+    "added": 112,
+    "slug": "gravity-flip-tunnel-runner-game",
+    "source": "https://github.com/chunchila/gravity-flip-tunnel-runner-game"
+  },
+  {
+    "name": "דגי וחכת המעמקים",
+    "shot": "shots/fish16.webp",
+    "cat": "ארקייד",
+    "desc": "הורידו את החכה, תפסו דגים עמוקים וברחו ממדוזות",
+    "url": "games/fishing-hook-depth-game/",
+    "added": 113,
+    "slug": "fishing-hook-depth-game",
+    "source": "https://github.com/chunchila/fishing-hook-depth-game"
+  },
+  {
+    "name": "גולי ולוח החורים",
+    "shot": "shots/marble16.webp",
+    "cat": "ארקייד",
+    "desc": "הטו את הלוח, עקפו חורים והגיעו ליעד הירוק",
+    "url": "games/marble-tilt-hole-maze-game/",
+    "added": 114,
+    "slug": "marble-tilt-hole-maze-game",
+    "source": "https://github.com/chunchila/marble-tilt-hole-maze-game"
+  },
+  {
+    "name": "בולט ומסוע החבילות",
+    "shot": "shots/parcel16.webp",
+    "cat": "ארקייד",
+    "desc": "מיינו חבילות לפח בצבע המתאים לפני שיפלו",
+    "url": "games/parcel-sort-belt-game/",
+    "added": 115,
+    "slug": "parcel-sort-belt-game",
+    "source": "https://github.com/chunchila/parcel-sort-belt-game"
   }
 ]

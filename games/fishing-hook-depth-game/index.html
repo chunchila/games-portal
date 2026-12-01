@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>דגי וחכת המעמקים</title>
+<style>
+html,body{margin:0;height:100%;background:#082c4a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#46a6d8 0%,#082c4a 72%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(8,44,74,.86);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffe066}
+.ov h2{font-size:16px;margin:0 0 16px;color:#6be4c0;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffe066,#6be4c0);color:#10131f;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>דגי וחכת המעמקים</h1><h2>מורידים, תופסים, מעלים</h2><p>החזיקו אצבע על המסך כדי להוריד את החכה ושחררו כדי להעלות אותה. הזיזו את הסירה ימינה ושמאלה בגרירה. דגים עמוקים שווים יותר. הימנעו מהמדוזות. יש לכם שישים שניות.</p><button class="btn" id="bStart">מפליגים</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>הזמן נגמר</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד יום דיג</button></div>
+</div>
+<script>
+'use strict';
+const KEY='fishHookBest',LIVES=3,LVLWORD='שעה';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=LIVES,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent=(G&&G.livesText)?G.livesText():'♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=LIVES;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);$('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let bx,hy,holding,fish,got,tl,surf=130,tx2,inv;
+const kinds=[{c:'#ff9f43',v:10,r:11},{c:'#4dabf7',v:25,r:13},{c:'#b197fc',v:60,r:16}];
+function spawnFish(x,y,v,k){fish.push({x,y,vx:v,k:k===undefined?(y<H*.5?0:y<H*.72?1:2):k,jelly:false});}
+function spawnJelly(x,y){fish.push({x,y,vx:rnd(-30,30),jelly:true,k:0});}
+G={layout(){},
+reset(){bx=W/2;tx2=bx;hy=surf+20;holding=false;fish=[];got=[];tl=60;inv=0;for(let i=0;i<7;i++)spawnFish(rnd(20,W-20),rnd(surf+120,H-60),rnd(30,70)*(Math.random()<.5?-1:1));spawnJelly(rnd(40,W-40),H*.6);},
+step(dt){tl-=dt;inv=Math.max(0,inv-dt);bx+=(tx2-bx)*Math.min(1,8*dt);
+ if(holding&&got.length<3)hy=Math.min(H-30,hy+260*dt);else hy=Math.max(surf+20,hy-(got.length?420:300)*dt);
+ if(hy<=surf+20&&got.length){for(const g of got)score+=kinds[g].v;got=[];flash=.06;upd();}
+ for(const f of fish){f.x+=f.vx*dt;if(f.x<-30)f.x=W+30;if(f.x>W+30)f.x=-30;if(f.jelly)f.y+=Math.sin(f.x*.05)*12*dt;
+  if(!f.dead&&Math.hypot(f.x-bx,f.y-hy)<(f.jelly?20:kinds[f.k].r+6)){if(f.jelly){if(inv<=0){lives--;inv=1.5;shake=.3;got=[];upd();if(lives<=0)endGame();}}else if(got.length<3&&hy>surf+30){f.dead=1;got.push(f.k);}}}
+ fish=fish.filter(f=>!f.dead);const nf=fish.filter(f=>!f.jelly).length;if(nf<7)spawnFish(Math.random()<.5?-20:W+20,rnd(surf+120,H-60),rnd(30,70)*(Math.random()<.5?1:-1));if(fish.filter(f=>f.jelly).length<1+Math.floor(level/2)&&Math.random()<.01)spawnJelly(rnd(40,W-40),rnd(H*.5,H-60));
+ level=1+Math.floor((60-tl)/12);if(tl<=0){tl=0;endGame();}},
+down(x,y){holding=true;tx2=x;},move(x){tx2=x;},up(){holding=false;},
+draw(t){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#46a6d8');g.addColorStop(.14,'#2c86bf');g.addColorStop(1,'#082c4a');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ cx.fillStyle='#ffffff22';for(let i=0;i<4;i++)cx.fillRect(0,surf+16+i*60,W,2);
+ cx.fillStyle='#c9884a';cx.beginPath();cx.moveTo(bx-46,surf-6);cx.lineTo(bx+46,surf-6);cx.lineTo(bx+34,surf+16);cx.lineTo(bx-34,surf+16);cx.fill();cx.fillStyle='#fff';cx.fillRect(bx-3,surf-40,6,34);cx.fillStyle='#ff6b6b';cx.beginPath();cx.moveTo(bx+3,surf-40);cx.lineTo(bx+28,surf-30);cx.lineTo(bx+3,surf-22);cx.fill();
+ cx.strokeStyle='#ffffffbb';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(bx,surf);cx.lineTo(bx,hy);cx.stroke();cx.fillStyle='#e8ecf6';cx.beginPath();cx.arc(bx,hy,5,0,TAU);cx.fill();
+ got.forEach((k,i)=>{cx.fillStyle=kinds[k].c;cx.beginPath();cx.ellipse(bx+(i-1)*14,hy+14,9,5,0,0,TAU);cx.fill();});
+ for(const f of fish){cx.save();cx.translate(f.x,f.y);if(f.jelly){cx.fillStyle='#ff9ecb';cx.beginPath();cx.arc(0,0,15,Math.PI,0);cx.fill();cx.strokeStyle='#ff9ecb';cx.lineWidth=2;for(let i=-1;i<2;i++){cx.beginPath();cx.moveTo(i*7,0);cx.quadraticCurveTo(i*7+Math.sin(t*4+i)*5,12,i*7,22);cx.stroke();}}
+  else{const K=kinds[f.k];if(f.vx<0)cx.scale(-1,1);cx.fillStyle=K.c;cx.beginPath();cx.ellipse(0,0,K.r*1.2,K.r*.75,0,0,TAU);cx.fill();cx.beginPath();cx.moveTo(-K.r,0);cx.lineTo(-K.r*1.8,-K.r*.6);cx.lineTo(-K.r*1.8,K.r*.6);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(K.r*.6,-2,2.6,0,TAU);cx.fill();cx.fillStyle='#10131f';cx.beginPath();cx.arc(K.r*.65,-2,1.2,0,TAU);cx.fill();}cx.restore();}
+ cx.fillStyle='#d9b574';cx.fillRect(0,H-12,W,12);},
+livesText(){return '⏱ '+Math.ceil(Math.max(tl,0))+' '+'♥'.repeat(Math.max(lives,0));},
+state(){return{hy,bx,got:[...got],fish:fish.length,tl,surf};},
+hooks:{hold(v){holding=!!v;},place(x,y){bx=tx2=x;hy=y;},spawnFish,spawnJelly,clearFish(){fish=[];},setTime(v){tl=v;},noInv(){inv=0;}}
+};
+
+G.layout&&0;
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

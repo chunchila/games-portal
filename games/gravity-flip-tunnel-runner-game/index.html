@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>בלי והמנהרה ההפוכה</title>
+<style>
+html,body{margin:0;height:100%;background:#06101f;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#12305a 0%,#06101f 72%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(6,16,31,.86);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#6be4ff}
+.ov h2{font-size:16px;margin:0 0 16px;color:#b8ff7a;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#6be4ff,#b8ff7a);color:#10131f;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>בלי והמנהרה ההפוכה</h1><h2>הופכים כוח משיכה</h2><p>הרובוט הקטן רץ במנהרה. געו במסך כדי להפוך את כוח המשיכה ולרוץ על התקרה או על הרצפה. התחמקו מהקוצים. ככל שרצים רחוק יותר המנהרה מהירה יותר.</p><button class="btn" id="bStart">רצים</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>הרובוט נתקע</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד ריצה</button></div>
+</div>
+<script>
+'use strict';
+const KEY='gflipBest',LIVES=1,LVLWORD='מהירות';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=LIVES,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent=(G&&G.livesText)?G.livesText():'♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=LIVES;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);$('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let side,py,obs,dist,spawn,fy,cy2,pxx=90,sp;
+function spawnObs(s,x){obs.push({s:s===undefined?(Math.random()<.5?0:1):s,x:x===undefined?W+30:x,w:rnd(26,46)});}
+function flip(){if(phase!=='play')return false;side=1-side;return true;}
+G={layout(){fy=H*.78;cy2=H*.22;},
+reset(){G.layout();side=0;py=fy-16;obs=[];dist=0;spawn=1;sp=210;},
+step(dt){sp=210+level*18;dist+=sp*dt;const s2=Math.floor(dist/120);if(s2>score){score=s2;level=1+Math.floor(score/25);upd();}
+ const ty=side?cy2+16:fy-16;py+=(ty-py)*Math.min(1,14*dt);
+ spawn-=dt;if(spawn<=0){spawn=rnd(.7,1.4)*(210/sp)+.35;spawnObs();if(Math.random()<.35)spawnObs(undefined,W+80);}
+ for(const o of obs){o.x-=sp*dt;if(!o.hit&&o.x<pxx+12&&o.x+o.w>pxx-12&&o.s===side&&Math.abs(py-(side?cy2+16:fy-16))<26){o.hit=1;endGame();}}
+ obs=obs.filter(o=>o.x>-80);},
+down(){flip();},
+draw(t){cx.fillStyle='#0b1c38';cx.fillRect(0,0,W,H);cx.fillStyle='#ffffff10';for(let i=0;i<20;i++){cx.fillRect(((i*67-dist*.3)%(W+40)+W+40)%(W+40)-20,cy2+20+(i*37)%(fy-cy2-40),3,3);}
+ cx.fillStyle='#24456f';cx.fillRect(0,0,W,cy2);cx.fillRect(0,fy,W,H-fy);cx.fillStyle='#6be4ff';cx.fillRect(0,cy2-3,W,3);cx.fillRect(0,fy,W,3);
+ cx.fillStyle='#3a5f90';for(let x=-((dist)%40);x<W;x+=40){cx.fillRect(x,fy+10,20,5);cx.fillRect(x+20,cy2-14,20,5);}
+ for(const o of obs){cx.fillStyle='#ff6b8a';const n=Math.max(2,Math.round(o.w/14)),w=o.w/n;for(let i=0;i<n;i++){cx.beginPath();if(o.s===0){cx.moveTo(o.x+i*w,fy);cx.lineTo(o.x+i*w+w/2,fy-34);cx.lineTo(o.x+(i+1)*w,fy);}else{cx.moveTo(o.x+i*w,cy2);cx.lineTo(o.x+i*w+w/2,cy2+34);cx.lineTo(o.x+(i+1)*w,cy2);}cx.fill();}}
+ cx.save();cx.translate(pxx,py);if(side)cx.scale(1,-1);cx.fillStyle='#b8ff7a';cx.beginPath();cx.roundRect(-14,-16,28,30,7);cx.fill();cx.fillStyle='#10131f';cx.beginPath();cx.roundRect(-9,-11,18,11,4);cx.fill();cx.fillStyle='#6be4ff';cx.beginPath();cx.arc(-4,-6,2.5,0,TAU);cx.arc(5,-6,2.5,0,TAU);cx.fill();cx.fillStyle='#7ab83c';cx.fillRect(-10,14,8,5+Math.sin(t*20)*2);cx.fillRect(3,14,8,5-Math.sin(t*20)*2);cx.fillStyle='#ffd166';cx.fillRect(-1.5,-24,3,8);cx.restore();},
+livesText(){return '';},
+state(){return{side,py,obs:obs.map(o=>({s:o.s,x:Math.round(o.x)})),px:pxx};},
+hooks:{flip,spawnObs,clearObs(){obs=[];spawn=99;},px(){return pxx;}}
+};
+
+G.layout&&0;
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>
