@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>רולי וזירת הטבעות</title>
+<style>
+html,body{margin:0;height:100%;background:#160b20;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#341a4d 0%,#160b20 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(22,11,32,.88);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffd166}
+.ov h2{font-size:16px;margin:0 0 16px;color:#7ae0ff;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffd166,#7ae0ff);color:#241335;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>רולי וזירת הטבעות</h1><h2>גלגלו כדורים אל חורי הניקוד</h2><p>החליקו אצבע למעלה על המסלול כדי לגלגל את רולי הכדור על הרמפה. כוח וכיוון ההחלקה קובעים לאן הכדור יעוף. חורי 50 ו-100 שווים הכי הרבה אבל קטנים ומסוכנים. תשעה כדורים בכל סבב!</p><button class="btn" id="bStart">מגלגלים</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>נגמרו הכדורים</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד סבב</button></div>
+</div>
+<script>
+'use strict';
+const KEY='skeeBest',LVLWORD='סבב';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=9,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent='כדורים '+ballsLeft;}
+function startGame(){score=0;lives=9;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);
+ $('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let holes=[],lipY=0,boardBot=0,ball=null,ballsLeft=9,drag=null,trail=[],msg=null,msgT=0,shrink=1;
+function buildHoles(){const bx=W/2,s=shrink;
+ holes=[{x:bx,y:H*.30,r:26*s,v:10},{x:bx-W*.22,y:H*.24,r:20*s,v:20},{x:bx+W*.22,y:H*.24,r:20*s,v:20},
+ {x:bx-W*.13,y:H*.155,r:16*s,v:30},{x:bx+W*.13,y:H*.155,r:16*s,v:30},
+ {x:bx,y:H*.105,r:13*s,v:50},{x:bx-W*.30,y:H*.115,r:10*s,v:100},{x:bx+W*.30,y:H*.115,r:10*s,v:100}];}
+function newBall(){ball={x:W/2,y:H*.80,vx:0,vy:0,z:0,vz:0,fly:false,rest:true,r:13};}
+function throwBall(vx,vy){if(phase!=='play'||!ball||!ball.rest||ballsLeft<=0)return false;
+ ball.rest=false;ball.vx=vx;ball.vy=vy;ballsLeft--;upd();return true;}
+G={layout(){lipY=H*.36;boardBot=H*.42;buildHoles();},
+ reset(){G.layout();ballsLeft=9;msg=null;trail=[];shrink=Math.max(.72,1-(level-1)*.07);buildHoles();newBall();},
+ step(dt){msgT=Math.max(0,msgT-dt);if(!ball)return;
+  trail.push({x:ball.x,y:ball.y-ball.z});if(trail.length>16)trail.shift();
+  if(ball.rest)return;
+  if(!ball.fly){ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+   const sp=Math.hypot(ball.vx,ball.vy),dec=Math.max(0,sp-90*dt);
+   if(sp>0){ball.vx*=dec/sp;ball.vy*=dec/sp;}
+   const laneL=W*.10,laneR=W*.90;
+   if(ball.x<laneL+ball.r){ball.x=laneL+ball.r;ball.vx=Math.abs(ball.vx)*.7;}
+   if(ball.x>laneR-ball.r){ball.x=laneR-ball.r;ball.vx=-Math.abs(ball.vx)*.7;}
+   if(ball.y<=lipY){ball.fly=true;ball.vz=Math.max(140,dec*.9);ball.vy*= .55;}
+   if(dec<26&&!ball.fly){ball.rest=true;ball.vx=0;ball.vy=0;checkWait();}}
+  else{ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.z+=ball.vz*dt;ball.vz-=760*dt;
+   if(ball.x<8+ball.r){ball.x=8+ball.r;ball.vx=Math.abs(ball.vx)*.5;}
+   if(ball.x>W-8-ball.r){ball.x=W-8-ball.r;ball.vx=-Math.abs(ball.vx)*.5;}
+   if(ball.z<=0){ball.z=0;ball.vz=0;
+    let got=null;for(const h of holes){if(Math.hypot(ball.x-h.x,ball.y-h.y)<h.r){got=h;break;}}
+    if(got){score+=got.v;msg='+'+got.v;msgT=1;flash=.2;shake=.2;upd();
+     ball=null;setTimeout(()=>{if(phase!=='play')return;if(ballsLeft>0){newBall();}else endGame();},450);}
+    else{ball.vy=Math.abs(ball.vy)*.4+60;ball.fly=false;
+     if(ball.y>boardBot){ball.rest=true;ball.vx=0;ball.vy=0;msg='החטאה';msgT=.8;checkWait();}}}}
+ },
+ down(x,y){if(ball&&ball.rest){drag={x,y,t:performance.now()};}},
+ move(x,y){if(drag){drag.x2=x;drag.y2=y;}},
+ up(x,y){if(!drag)return;const y2=drag.y2!==undefined?drag.y2:y,x2=drag.x2!==undefined?drag.x2:x;
+  const dy=drag.y-y2,dx=x2-drag.x;drag=null;if(dy<24)return;
+  const p=clamp(dy*2.6,120,620);throwBall(clamp(dx*1.6,-180,180),-p);},
+ draw(t){cx.fillStyle='#1c0f2a';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#2a1a40';cx.beginPath();cx.moveTo(8,boardBot);cx.lineTo(W-8,boardBot);cx.lineTo(W-8,H*.10);cx.lineTo(8,H*.10);cx.closePath();cx.fill();
+  cx.strokeStyle='#4a2f6e';cx.lineWidth=3;cx.stroke();
+  for(const h of holes){cx.fillStyle='#0c0616';cx.beginPath();cx.arc(h.x,h.y,h.r,0,TAU);cx.fill();
+   cx.strokeStyle=h.v>=100?'#ffd166':h.v>=50?'#ff8bd1':h.v>=30?'#7ae0ff':'#8a6bb8';cx.lineWidth=2.5;cx.beginPath();cx.arc(h.x,h.y,h.r,0,TAU);cx.stroke();
+   cx.fillStyle='#fff';cx.font='700 '+Math.max(9,h.r*.62)+'px system-ui';cx.textAlign='center';cx.fillText(h.v,h.x,h.y+4);}
+  const laneL=W*.10,laneR=W*.90;
+  const lg=cx.createLinearGradient(0,lipY,0,H);lg.addColorStop(0,'#5a3a80');lg.addColorStop(1,'#3a2458');
+  cx.fillStyle=lg;cx.beginPath();cx.moveTo(laneL,lipY);cx.lineTo(laneR,lipY);cx.lineTo(W-14,H-14);cx.lineTo(14,H-14);cx.closePath();cx.fill();
+  cx.strokeStyle='#7a5aa8';cx.lineWidth=3;cx.stroke();
+  cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=1;
+  for(let i=1;i<5;i++){cx.beginPath();cx.moveTo(laneL+(laneR-laneL)*i/5+((laneR-laneL)*i/5)*.1,lipY);cx.lineTo(14+(W-28)*i/5,H-14);cx.stroke();}
+  cx.fillStyle='#221239';cx.fillRect(8,lipY-6,W-16,10);
+  cx.fillStyle='#ffd166';cx.fillRect(8,lipY-6,W-16,3);
+  if(drag){const y2=drag.y2!==undefined?drag.y2:drag.y,dy=clamp(drag.y-y2,0,240);
+   cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(W/2-70,H-26,dy/240*140,7);
+   cx.strokeStyle='rgba(255,255,255,.35)';cx.strokeRect(W/2-70,H-26,140,7);}
+  for(let i=0;i<trail.length;i++){const p=trail[i];cx.globalAlpha=i/trail.length*.25;cx.fillStyle='#ffb84d';cx.beginPath();cx.arc(p.x,p.y,7,0,TAU);cx.fill();}
+  cx.globalAlpha=1;
+  if(ball){const sh=clamp(ball.z/160,0,1);
+   cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(ball.x,ball.y+4,ball.r*(1-sh*.3),ball.r*.5*(1-sh*.3),0,0,TAU);cx.fill();
+   const by=ball.y-ball.z;
+   cx.fillStyle='#ff9c5d';cx.beginPath();cx.arc(ball.x,by,ball.r,0,TAU);cx.fill();
+   cx.fillStyle='#ffd9b0';cx.beginPath();cx.arc(ball.x,by-1,ball.r*.55,0,TAU);cx.fill();
+   cx.fillStyle='#241335';cx.beginPath();cx.arc(ball.x-3.4,by-1.4,1.7,0,TAU);cx.arc(ball.x+3.4,by-1.4,1.7,0,TAU);cx.fill();
+   cx.strokeStyle='#241335';cx.lineWidth=1.4;cx.beginPath();cx.arc(ball.x,by+2.4,3.2,.15*Math.PI,.85*Math.PI);cx.stroke();
+   cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.arc(ball.x-3.6,by-5,2.8,0,TAU);cx.fill();}
+  if(msgT>0&&msg){cx.globalAlpha=Math.min(1,msgT*2);cx.fillStyle='#fff';cx.font='800 30px system-ui';cx.textAlign='center';cx.fillText(msg,W/2,H*.55);cx.globalAlpha=1;}},
+ state(){return{ballsLeft,flying:ball?ball.fly:false,rest:ball?ball.rest:true,shrink};},
+ hooks:{throwBall,holeCenters(){return holes.map(h=>({x:Math.round(h.x),y:Math.round(h.y),v:h.v}));},setBalls(n){ballsLeft=n;upd();},lip(){return lipY;}}
+};
+function checkWait(){setTimeout(()=>{if(phase!=='play')return;if(ballsLeft>0){newBall();}else endGame();},600);}
+
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

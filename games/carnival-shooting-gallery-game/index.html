@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>קורקי ודוכן הירי</title>
+<style>
+html,body{margin:0;height:100%;background:#20100a;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#4a2410 0%,#20100a 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(32,16,10,.88);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffb84d}
+.ov h2{font-size:16px;margin:0 0 16px;color:#8fe388;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffb84d,#8fe388);color:#2a1608;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>קורקי ודוכן הירי</h1><h2>פגעו במטרות הנעות</h2><p>געו במטרה כדי לירות בה פקק מהאקדח של קורקי. רובוטים ובקבוקים שווים ניקוד, כוכב זהב שווה בונוס. זהירות מהארנבת החמודה: פגיעה בה עולה ניקוד! יש שישה פקקים וטעינה אוטומטית.</p><button class="btn" id="bStart">לירות</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>הדוכן נסגר</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד סבב</button></div>
+</div>
+<script>
+'use strict';
+const KEY='carnBest',LVLWORD='שלב';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=3,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent='♥'.repeat(Math.max(lives,0))+' · פקקים '+ammo;}
+function startGame(){score=0;lives=3;level=1;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);
+ $('overStats').textContent='ניקוד '+score+' · '+LVLWORD+' '+level+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+let shelves=[],targets=[],corks=[],pops=[],ammo=6,reloadT=0,timer=0,timeLeft=45,spawnT=0,gun={x:0,y:0},need=0,progress=0;
+function spawnTarget(){const row=Math.floor(rnd(0,3)),dir=row%2?1:-1,kinds=['robot','bottle','robot','bottle','star','bunny'];
+ let kind=kinds[Math.floor(rnd(0,kinds.length))];if(level<2&&kind==='star')kind='robot';
+ const sp=(46+level*12+row*8)*rnd(.85,1.2);
+ targets.push({row,x:dir>0?-34:W+34,dir,sp,kind,fall:0,fa:0,y:shelves[row]});}
+function shoot(x,y){if(phase!=='play')return false;
+ if(ammo<=0)return false;ammo--;reloadT=1.1;upd();
+ const a=Math.atan2(y-gun.y,x-gun.x);corks.push({x:gun.x,y:gun.y,vx:Math.cos(a)*760,vy:Math.sin(a)*760});return true;}
+function hitKind(k){if(k==='bunny'){score=Math.max(0,score-30);lives--;shake=.5;upd();pops.push({x:0,y:0,txt:'אוי!',t:1,bad:1});if(lives<=0)endGame();}
+ else{const v=k==='star'?40:15;score+=v;progress++;flash=.12;upd();
+  if(progress>=need){level++;upd();levelUp();}}}
+function levelUp(){targets=[];corks=[];progress=0;need=8+level*3;timeLeft=40;ammo=6;score+=50;upd();}
+G={layout(){shelves=[H*.22,H*.38,H*.54];gun={x:W/2,y:H*.93};},
+ reset(){G.layout();targets=[];corks=[];pops=[];ammo=6;reloadT=0;need=8+level*3;progress=0;timeLeft=45;spawnT=.4;},
+ step(dt){if(reloadT>0){reloadT-=dt;if(reloadT<=0&&ammo<6){ammo=6;upd();}}
+  timeLeft-=dt;if(timeLeft<=0){lives--;shake=.5;upd();
+   if(lives<=0){endGame();return;}timeLeft=40;progress=0;}
+  spawnT-=dt;if(spawnT<=0){spawnT=rnd(.55,1.1)*Math.max(.45,1-level*.07);spawnTarget();}
+  for(const g of targets){if(g.fall>0){g.fa+=dt*6;g.y+=dt*140;continue;}
+   g.x+=g.dir*g.sp*dt;}
+  targets=targets.filter(g=>g.x>-60&&g.x<W+60&&g.y<H+60);
+  for(const c of corks){c.x+=c.vx*dt;c.y+=c.vy*dt;
+   for(const g of targets){if(g.fall>0)continue;const gy=g.y;
+    if(Math.hypot(c.x-g.x,c.y-(gy-14))<20){g.fall=1;c.dead=1;hitKind(g.kind);break;}}}
+  corks=corks.filter(c=>!c.dead&&c.x>-20&&c.x<W+20&&c.y>-20&&c.y<H+20);
+  for(const p of pops)p.t-=dt;pops=pops.filter(p=>p.t>0);},
+ down(x,y){shoot(x,y);},
+ draw(t){cx.fillStyle='#2a1608';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#3a2010';for(let i=0;i<8;i++)cx.fillRect(i*W/8,0,W/16,H);
+  cx.fillStyle='#5a3820';for(const y of shelves){cx.fillRect(0,y+8,W,10);cx.fillStyle='#7a5228';cx.fillRect(0,y+8,W,3);cx.fillStyle='#5a3820';}
+  for(const g of targets){const gy=g.y;cx.save();cx.translate(g.x,gy);if(g.fall>0)cx.rotate(Math.min(1.4,g.fa)*g.dir);
+   if(g.kind==='robot'){cx.fillStyle='#9aa3c0';cx.beginPath();cx.roundRect(-13,-34,26,30,5);cx.fill();
+    cx.fillStyle='#6b7590';cx.beginPath();cx.roundRect(-9,-44,18,12,4);cx.fill();
+    cx.fillStyle='#7ae0ff';cx.beginPath();cx.arc(-4,-38,2.2,0,TAU);cx.arc(4,-38,2.2,0,TAU);cx.fill();
+    cx.fillStyle='#3c4358';cx.fillRect(-8,-26,16,4);cx.fillStyle='#ff5d5d';cx.beginPath();cx.arc(0,-24,2.4,0,TAU);cx.fill();}
+   else if(g.kind==='bottle'){cx.fillStyle='#5dd88f';cx.beginPath();cx.roundRect(-7,-38,14,34,6);cx.fill();
+    cx.fillRect(-3,-48,6,12);cx.fillStyle='rgba(255,255,255,.4)';cx.fillRect(-4,-34,3,24);}
+   else if(g.kind==='star'){cx.fillStyle='#ffd166';cx.beginPath();
+    for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:19;cx[i?'lineTo':'moveTo'](Math.cos(a)*r,-24+Math.sin(a)*r);}cx.closePath();cx.fill();
+    cx.fillStyle='#8a6a1a';cx.beginPath();cx.arc(-3.4,-27,1.8,0,TAU);cx.arc(3.4,-27,1.8,0,TAU);cx.fill();}
+   else{cx.fillStyle='#f2e7ff';cx.beginPath();cx.ellipse(0,-18,12,14,0,0,TAU);cx.fill();
+    cx.beginPath();cx.ellipse(-5,-40,3.4,10,0,0,TAU);cx.ellipse(5,-40,3.4,10,0,0,TAU);cx.fill();
+    cx.fillStyle='#241335';cx.beginPath();cx.arc(-4,-20,1.8,0,TAU);cx.arc(4,-20,1.8,0,TAU);cx.fill();
+    cx.fillStyle='#ff8bd1';cx.beginPath();cx.arc(0,-15,2,0,TAU);cx.fill();}
+   cx.restore();}
+  cx.fillStyle='#4a2c14';cx.beginPath();cx.roundRect(0,H*.78,W,H*.24,0);cx.fill();
+  cx.fillStyle='#6a4222';cx.fillRect(0,H*.78,W,8);
+  for(const c of corks){cx.fillStyle='#d8a15a';cx.beginPath();cx.arc(c.x,c.y,5,0,TAU);cx.fill();
+   cx.fillStyle='#8a5a2b';cx.beginPath();cx.arc(c.x,c.y,2,0,TAU);cx.fill();}
+  cx.save();cx.translate(gun.x,gun.y);
+  cx.fillStyle='#8a5a2b';cx.beginPath();cx.roundRect(-8,-34,16,26,5);cx.fill();
+  cx.fillStyle='#c98a4b';cx.beginPath();cx.roundRect(-5,-44,10,14,4);cx.fill();
+  cx.fillStyle='#ffb84d';cx.beginPath();cx.arc(0,-8,10,Math.PI,0);cx.fill();cx.restore();
+  for(let i=0;i<6;i++){cx.fillStyle=i<ammo?'#d8a15a':'#5a4632';cx.beginPath();cx.arc(18+i*17,H*.845,6,0,TAU);cx.fill();}
+  cx.fillStyle='#fff';cx.font='700 14px system-ui';cx.textAlign='right';
+  cx.fillText('מטרה: '+progress+'/'+need,W-14,H*.845+5);
+  cx.fillText('זמן: '+Math.ceil(timeLeft),W-14,H*.885+5);
+  for(const p of pops){cx.globalAlpha=Math.max(0,p.t);cx.fillStyle=p.bad?'#ff5d5d':'#ffd166';cx.font='800 22px system-ui';cx.textAlign='center';cx.fillText(p.txt,W/2,H*.68-(1-p.t)*30);}
+  cx.globalAlpha=1;},
+ state(){return{targets:targets.length,ammo,progress,need,timeLeft:Math.round(timeLeft)};},
+ hooks:{shoot,clearTargets(){targets=[];},spawnTarget,gunPos(){return[gun.x,gun.y];},setTime(n){timeLeft=n;}}
+};
+
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

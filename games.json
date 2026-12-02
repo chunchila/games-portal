@@ -1128,5 +1128,55 @@
     "added": 115,
     "slug": "parcel-sort-belt-game",
     "source": "https://github.com/chunchila/parcel-sort-belt-game"
+  },
+  {
+    "name": "באז ומסילת הכדורים",
+    "shot": "shots/chain17.webp",
+    "cat": "ארקייד",
+    "desc": "ירו כדורי צבע ופוצצו את השרשרת לפני שתגיע לבור",
+    "url": "games/ball-chain-blast-game/",
+    "added": 116,
+    "slug": "ball-chain-blast-game",
+    "source": "https://github.com/chunchila/ball-chain-blast-game"
+  },
+  {
+    "name": "בילי ושולחן הכיסים",
+    "shot": "shots/pool17.webp",
+    "cat": "ספורט",
+    "desc": "כוונו, משכו והכניסו את כל כדורי הצבע לכיסים",
+    "url": "games/pool-pocket-billiards-game/",
+    "added": 117,
+    "slug": "pool-pocket-billiards-game",
+    "source": "https://github.com/chunchila/pool-pocket-billiards-game"
+  },
+  {
+    "name": "קרלי ואבני הקרח",
+    "shot": "shots/curl17.webp",
+    "cat": "ספורט",
+    "desc": "החליקו אבנים על הקרח ותפסו את מרכז המטרה",
+    "url": "games/curling-stone-slide-game/",
+    "added": 118,
+    "slug": "curling-stone-slide-game",
+    "source": "https://github.com/chunchila/curling-stone-slide-game"
+  },
+  {
+    "name": "רולי וזירת הטבעות",
+    "shot": "shots/skee17.webp",
+    "cat": "ארקייד",
+    "desc": "גלגלו כדורים על הרמפה אל חורי הניקוד הגבוהים",
+    "url": "games/skee-ball-ramp-game/",
+    "added": 119,
+    "slug": "skee-ball-ramp-game",
+    "source": "https://github.com/chunchila/skee-ball-ramp-game"
+  },
+  {
+    "name": "קורקי ודוכן הירי",
+    "shot": "shots/carn17.webp",
+    "cat": "ארקייד",
+    "desc": "פגעו במטרות הנעות בדוכן והיזהרו מהארנבת",
+    "url": "games/carnival-shooting-gallery-game/",
+    "added": 120,
+    "slug": "carnival-shooting-gallery-game",
+    "source": "https://github.com/chunchila/carnival-shooting-gallery-game"
   }
 ]
