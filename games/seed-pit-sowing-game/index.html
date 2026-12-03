@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>טולי ובורות הזרעים</title>
+<style>
+html,body{margin:0;height:100%;background:#141008;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#3a2c14 0%,#141008 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(20,16,8,.88);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffd166}
+.ov h2{font-size:16px;margin:0 0 16px;color:#8fe388;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffd166,#8fe388);color:#241a08;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>טולי ובורות הזרעים</h1><h2>משחק הזריעה העתיק</h2><p>געו באחד הבורות שלכם (השורה התחתונה) כדי לזרוע את הזרעים נגד כיוון השעון. זרע אחרון שמגיע לבית שלכם מזכה בתור נוסף, וזרע אחרון בבור ריק לוכד את הזרעים שממול. מי שאוסף יותר זרעים מנצח את טולי הצב!</p><button class="btn" id="bStart">לזרוע</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>סוף הסיבוב</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד סיבוב</button></div>
+</div>
+<script>
+'use strict';
+const KEY='sowBest',LVLWORD='דרגה';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=3,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent='ניצחונות '+wins;}
+function startGame(){score=0;lives=3;level=1;wins=0;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);
+ $('overStats').textContent='ניקוד '+score+' · ניצחונות '+wins+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+// pits: 0-5 player (bottom, RTL), 6 player store, 7-12 AI (top), 13 AI store
+let pits=[],turn=0,wins=0,losses=0,sowing=null,aiT=0,msg='',msgT=0,pitXY=[];
+function sowFrom(b,i,tt){// returns extra turn boolean, mutates copy
+ const n=b[i];if(!n)return null;b[i]=0;let j=i;
+ for(let k=0;k<n;k++){j=(j+1)%14;if(tt===0&&j===13){k--;}else if(tt===1&&j===6){k--;}else b[j]++;}
+ let extra=j===(tt===0?6:13);
+ if(!extra){const ownS=tt===0?0:7;
+  if(j>=ownS&&j<ownS+6&&b[j]===1){const opp=12-j;if(b[opp]>0){b[tt===0?6:13]+=b[opp]+1;b[opp]=0;b[j]=0;}}}
+ return extra;}
+function legal(t){const s=t===0?0:7,r=[];for(let i=s;i<s+6;i++)if(pits[i]>0)r.push(i);return r;}
+function sideEmpty(t){return legal(t).length===0;}
+function finish(){const a=pits.slice(0,6).reduce((x,y)=>x+y,0),b=pits.slice(7,13).reduce((x,y)=>x+y,0);
+ pits[6]+=a;pits[13]+=b;for(let i=0;i<6;i++){pits[i]=0;pits[7+i]=0;}}
+function aiPick(){const lg=legal(1);let bestM=lg[0],bestV=-1e9;
+ for(const m of lg){const b=[...pits];const extra=sowFrom(b,m,1);
+  let v=(b[13]-pits[13])*2+(extra?8:0)+rnd(0,3);
+  if(level>=2){let worst=1e9;const bb=[...b];const lg0=[];for(let i=0;i<6;i++)if(bb[i]>0)lg0.push(i);
+   for(const r of lg0){const c=[...bb];const ex=sowFrom(c,r,0);let val=(c[6]-bb[6])*2+(ex?8:0);if(val<worst)worst=val;}
+   if(lg0.length)v-=worst*.6;}
+  if(v>bestV){bestV=v;bestM=m;}}
+ return bestM;}
+function play(i){if(phase!=='play'||turn!==0||sowing)return false;
+ if(i<0||i>5||pits[i]===0)return false;
+ const n=pits[i];pits[i]=0;let j=i;sowing={left:n,next:(i+1)%14,t:0};
+ return true;}
+function afterSow(last){const me=turn===0;const store=me?6:13;let extra=last===store;
+ const ownS=me?0:7;
+ if(!extra&&last>=ownS&&last<ownS+6&&pits[last]===1){const opp=12-last;
+  if(pits[opp]>0){pits[store]+=pits[opp]+1;pits[opp]=0;pits[last]=0;if(me){score+=5;}msg='לכידה!';msgT=1;}}
+ if(!extra)turn=1-turn;else{msg='תור נוסף!';msgT=1;if(!me)aiT=.7;}
+ checkEnd();upd();}
+function checkEnd(){if(sideEmpty(0)||sideEmpty(1)){finish();upd();
+ const me=pits[6],ai=pits[13];
+ if(me>ai){wins++;score+=50+me*2;level=Math.min(2,level+1);msg='ניצחתם!';flash=.25;}
+ else{losses++;lives--;msg='טולי ניצח';shake=.5;}
+ upd();
+ setTimeout(()=>{if(phase!=='play')return;
+  if(lives<=0)endGame();else{G.reset();}},1600);}}
+G={layout(){pitXY=[];const bw=W*.92,x0=W*.04,gy=H*.5,rh=H*.30;
+ for(let i=0;i<6;i++){pitXY[i]={x:x0+bw*(1-(i+.5)/6),y:gy+rh*.28,r:Math.min(bw/13,rh*.24)};}
+ for(let i=0;i<6;i++){pitXY[7+i]={x:x0+bw*((i+.5)/6),y:gy-rh*.28,r:Math.min(bw/13,rh*.24)};}
+ pitXY[6]={x:x0+bw*.97,y:gy,r:Math.min(bw/11,rh*.42)};pitXY[13]={x:x0+bw*.03,y:gy,r:Math.min(bw/11,rh*.42)};},
+ reset(){pits=[4,4,4,4,4,4,0,4,4,4,4,4,4,0];turn=0;sowing=null;aiT=0;msg='';},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  if(sowing){sowing.t-=dt;
+   if(sowing.t<=0){let j=sowing.next;
+    if(turn===0&&j===13)j=0;if(turn===1&&j===6)j=7;
+    pits[j]++;sowing.left--;
+    if(sowing.left<=0){const last=j;sowing=null;afterSow(last);}
+    else{sowing.t=.22;sowing.next=(j+1)%14;}}}
+  else if(turn===1&&phase==='play'){aiT-=dt;
+   if(aiT<=0){aiT=1e9;const m=aiPick();if(m===undefined||pits[m]===0){checkEnd();aiT=0;}
+    else{const n=pits[m];pits[m]=0;sowing={left:n,next:(m+1)%14,t:.1};}}}},
+ down(x,y){for(let i=0;i<6;i++){const p=pitXY[i];if(Math.hypot(x-p.x,y-p.y)<p.r*1.3)play(i);}},
+ draw(t){cx.fillStyle='#1c1508';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#4a3a1c';cx.beginPath();cx.roundRect(W*.02,H*.5-H*.20,W*.96,H*.40,26);cx.fill();
+  cx.fillStyle='#6a5428';cx.beginPath();cx.roundRect(W*.035,H*.5-H*.185,W*.93,H*.37,20);cx.fill();
+  for(let i=0;i<14;i++){const p=pitXY[i];if(!p)continue;const store=i===6||i===13;
+   cx.fillStyle='#2c2210';cx.beginPath();cx.ellipse(p.x,p.y,p.r,store?p.r*1.5:p.r,0,0,TAU);cx.fill();
+   const n=pits[i]||0;
+   for(let k=0;k<n;k++){const a=k*2.4+i,r2=p.r*.42;
+    cx.fillStyle=['#ff8b5d','#ffd166','#8fe388','#7ae0ff'][k%4];
+    cx.beginPath();cx.arc(p.x+Math.cos(a)*r2*(store?1.1:.8),p.y+Math.sin(a)*r2*(store?1.5:.8)+(store?(k%3-1)*p.r*.5:0),p.r*.16,0,TAU);cx.fill();}
+   cx.fillStyle='#fff';cx.font='700 13px system-ui';cx.textAlign='center';cx.fillText(n,p.x,p.y+(store?p.r*2.1:p.r*1.75));
+   if(!store&&turn===0&&((i<6&&pits[i]>0))){cx.strokeStyle='rgba(255,209,102,'+(i<6?(.5+.4*Math.sin(t*3+i)):.2)+')';cx.lineWidth=3;
+    cx.beginPath();cx.ellipse(p.x,p.y,p.r+4,p.r+4,0,0,TAU);cx.stroke();}}
+  cx.save();cx.translate(W/2,H*.5-H*.31);cx.scale(.7,.7);
+  cx.fillStyle='#6fbf3f';cx.beginPath();cx.ellipse(0,0,26,20,0,0,TAU);cx.fill();
+  cx.fillStyle='#4e8f27';cx.beginPath();cx.ellipse(0,-2,18,14,0,0,TAU);cx.fill();
+  cx.fillStyle='#6fbf3f';cx.beginPath();cx.arc(22,-8,10,0,TAU);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(19,-10,3,0,TAU);cx.arc(26,-10,3,0,TAU);cx.fill();
+  cx.fillStyle='#141008';cx.beginPath();cx.arc(19.5,-10,1.4,0,TAU);cx.arc(26.5,-10,1.4,0,TAU);cx.fill();cx.restore();
+  cx.fillStyle='#ffd166';cx.font='700 14px system-ui';cx.textAlign='center';
+  cx.fillText(turn===0?'התור שלכם':'טולי חושב...',W/2,H*.5+H*.26);
+  if(msgT>0){cx.globalAlpha=Math.min(1,msgT*2);cx.fillStyle='#fff';cx.font='800 26px system-ui';cx.fillText(msg,W/2,H*.5);cx.globalAlpha=1;}},
+ state(){return{pits:[...pits],turn,wins,losses,sowing:!!sowing};},
+ hooks:{play,forceWin(){pits[6]=30;pits[13]=5;for(let i=0;i<6;i++){pits[i]=0;pits[7+i]=0;}finish();upd();endGame();},setLevel(n){level=n;}}
+};
+
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

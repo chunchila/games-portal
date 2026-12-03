@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ג'לי וכדור החוף</title>
+<style>
+html,body{margin:0;height:100%;background:#0a1a26;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#1d4a66 0%,#0a1a26 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(10,26,38,.88);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#ffd166}
+.ov h2{font-size:16px;margin:0 0 16px;color:#7ae0ff;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#ffd166,#7ae0ff);color:#241a08;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>ג'לי וכדור החוף</h1><h2>כדורעף בלובים על החול</h2><p>גררו את ג'לי הבלוב ימינה ושמאלה, וגעו בו כדי לקפוץ. שלחו את הכדור מעל הרשת לצד של בלו הבלוב. אם הכדור נוגע בחול בצד שלכם - נקודה ליריב. שבע נקודות מנצחות!</p><button class="btn" id="bStart">לשחק</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>סוף המשחק</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד משחק</button></div>
+</div>
+<script>
+'use strict';
+const KEY='volleyBest',LVLWORD='משחק';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=3,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent='♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=3;level=1;wins=0;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);
+ $('overStats').textContent='ניקוד '+score+' · ניצחונות '+wins+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+const GR=900;
+let sandY=0,netX=0,netTop=0,me,ai,ball,ptsMe=0,ptsAi=0,wins=0,msg='',msgT=0,dragX=null;
+function mkBlob(x,c){return{x,y:0,vx:0,vy:0,r:26,c,ground:true,squash:0};}
+function newBall(){ball={x:netX+rnd(-1,1)*W*.25,y:H*.22,vx:rnd(-40,40),vy:0,r:12};}
+function point(toMe){if(toMe){ptsMe++;score+=25;msg='נקודה לכם!';flash=.2;}else{ptsAi++;msg='נקודה לבלו';shake=.4;}
+ upd();ball=null;msgT=1.1;
+ if(ptsMe>=7){wins++;score+=100;level=Math.min(5,level+1);upd();
+  setTimeout(()=>{if(phase!=='play')return;ptsMe=0;ptsAi=0;newBall();msg='משחק '+level;msgT=1.2;upd();},1200);}
+ else if(ptsAi>=7){lives--;upd();
+  setTimeout(()=>{if(phase!=='play')return;
+   if(lives<=0)endGame();else{ptsMe=0;ptsAi=0;newBall();msg='משחק חדש';msgT=1.2;upd();}},1200);}
+ else setTimeout(()=>{if(phase==='play')newBall();},900);}
+function drawBlob(b,t){const sq=b.squash>0?1+b.squash*2:1;
+ cx.save();cx.translate(b.x,b.y);cx.scale(sq,1/sq);
+ cx.fillStyle=b.c;cx.beginPath();cx.arc(0,-b.r,b.r,Math.PI,0);cx.closePath();cx.fill();
+ cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(-b.r*.35,-b.r*1.35,b.r*.22,0,TAU);cx.arc(b.r*.35,-b.r*1.35,b.r*.22,0,TAU);cx.fill();
+ cx.fillStyle='#0a1a26';cx.beginPath();cx.arc(-b.r*.35,-b.r*1.35,b.r*.1,0,TAU);cx.arc(b.r*.35,-b.r*1.35,b.r*.1,0,TAU);cx.fill();
+ cx.strokeStyle='#0a1a26';cx.lineWidth=2;cx.beginPath();cx.arc(0,-b.r*.95,b.r*.3,.2*Math.PI,.8*Math.PI);cx.stroke();cx.restore();}
+G={layout(){sandY=H*.66;netX=W/2;netTop=sandY-110;},
+ reset(){G.layout();ptsMe=0;ptsAi=0;me=mkBlob(W*.25,'#ffd166');me.y=sandY;
+  ai=mkBlob(W*.75,'#ff8bd1');ai.y=sandY;msg='';newBall();},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  if(dragX!==null)me.x+=clamp(dragX-me.x,-430*dt,430*dt);
+  me.x=clamp(me.x,me.r+10,netX-me.r-8);
+  for(const b of [me,ai]){if(!b.ground){b.vy+=GR*dt;b.y+=b.vy*dt;
+    if(b.y>=sandY){b.y=sandY;b.vy=0;b.ground=true;b.squash=.18;}}
+   b.squash=Math.max(0,b.squash-dt);}
+  const sp=170+level*45;let target=W*.75;
+  if(ball&&ball.x>netX-30){const tHit=(sandY-ball.y)/Math.max(ball.vy,60);target=clamp(ball.x+ball.vx*Math.min(tHit,.8),netX+40,W-40);}
+  ai.x+=clamp(target-ai.x,-sp*dt,sp*dt);
+  ai.x=clamp(ai.x,netX+ai.r+8,W-ai.r-10);
+  if(ball&&ball.x>netX&&Math.abs(ball.x-ai.x)<44&&ball.vy>60&&ai.ground&&ball.y<sandY-60&&Math.random()<.03+level*.012){ai.vy=-440;ai.ground=false;}
+  if(ball){ball.vy+=GR*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+   if(ball.x<10+ball.r){ball.x=10+ball.r;ball.vx=Math.abs(ball.vx)*.8;}
+   if(ball.x>W-10-ball.r){ball.x=W-10-ball.r;ball.vx=-Math.abs(ball.vx)*.8;}
+   if(ball.y<10+ball.r){ball.y=10+ball.r;ball.vy=Math.abs(ball.vy)*.8;}
+   // net: vertical bar
+   if(ball.y+ball.r>netTop&&Math.abs(ball.x-netX)<ball.r+5){
+    if(Math.abs(ball.x-netX)<5+ball.r&&ball.y<netTop+ball.r&&ball.vy>0){ball.y=netTop-ball.r;ball.vy=-Math.abs(ball.vy)*.6;}
+    else if(ball.x<netX){ball.x=netX-ball.r-5;ball.vx=-Math.abs(ball.vx)*.6;}
+    else{ball.x=netX+ball.r+5;ball.vx=Math.abs(ball.vx)*.6;}}
+   for(const b of [me,ai]){const dx=ball.x-b.x,dy=ball.y-(b.y-b.r),d=Math.hypot(dx,dy);
+    if(d>0&&d<ball.r+b.r){const nx=dx/d,ny=dy/d;
+     ball.x=b.x+nx*(ball.r+b.r);ball.y=(b.y-b.r)+ny*(ball.r+b.r);
+     const rel=ball.vx*nx+ball.vy*ny;if(rel<0){ball.vx-=1.9*rel*nx;ball.vy-=1.9*rel*ny;}
+     if(b===me)ball.vx+=clamp((dragX!==null?dragX-me.x:0)*2,-160,160);
+     if(b===me&&ball.vy<-50){score+=1;upd();}
+     b.squash=.15;}}
+   if(ball.y>sandY-ball.r*.4){point(ball.x>netX);}}},
+ down(x,y){if(me&&me.ground&&Math.hypot(x-me.x,y-(me.y-me.r))<80){me.vy=-480;me.ground=false;}
+  else dragX=x;},
+ move(x,y){if(dragX!==null)dragX=x;},
+ up(){dragX=null;},
+ draw(t){const grd=cx.createLinearGradient(0,0,0,sandY);grd.addColorStop(0,'#7ec8e8');grd.addColorStop(1,'#cfeaf7');
+  cx.fillStyle=grd;cx.fillRect(0,0,W,sandY+2);
+  cx.fillStyle='#ffd98a';cx.beginPath();cx.arc(W*.82,66,24,0,TAU);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.ellipse(W*.2,70,34,10,0,0,TAU);cx.ellipse(W*.3,96,26,8,0,0,TAU);cx.fill();
+  cx.fillStyle='#f2d5a0';cx.fillRect(0,sandY,W,H-sandY);
+  cx.fillStyle='#e0bd80';cx.fillRect(0,sandY,W,6);
+  cx.fillStyle='rgba(0,0,0,.07)';for(let i=0;i<36;i++){cx.fillRect((i*67)%W,sandY+12+(i*37)%(H-sandY-30),3,3);}
+  // net
+  cx.strokeStyle='#5a4632';cx.lineWidth=4;cx.beginPath();cx.moveTo(netX,sandY);cx.lineTo(netX,netTop);cx.stroke();
+  cx.strokeStyle='rgba(90,70,50,.55)';cx.lineWidth=2;for(let y=netTop;y<sandY;y+=11){cx.beginPath();cx.moveTo(netX-9,y);cx.lineTo(netX+9,y);cx.stroke();}
+  cx.strokeStyle='#e8563f';cx.lineWidth=3;cx.beginPath();cx.moveTo(netX-10,netTop);cx.lineTo(netX+10,netTop);cx.stroke();
+  drawBlob(me,t);drawBlob(ai,t);
+  if(ball){cx.fillStyle='rgba(0,0,0,.15)';cx.beginPath();cx.ellipse(ball.x,sandY+6,ball.r*.9,ball.r*.32,0,0,TAU);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(ball.x,ball.y,ball.r,0,TAU);cx.fill();
+   cx.strokeStyle='#e8563f';cx.lineWidth=3;cx.beginPath();cx.arc(ball.x,ball.y,ball.r-2,t*2,t*2+2);cx.stroke();
+   cx.strokeStyle='#5db8ff';cx.beginPath();cx.arc(ball.x,ball.y,ball.r-2,t*2+Math.PI,t*2+Math.PI+2);cx.stroke();}
+  cx.fillStyle='#0a1a26';cx.font='800 26px system-ui';cx.textAlign='center';
+  cx.fillText(ptsMe,W*.25,sandY+48);cx.fillText(ptsAi,W*.75,sandY+48);
+  cx.font='600 13px system-ui';cx.fillStyle='rgba(10,26,38,.6)';
+  cx.fillText('אתם',W*.25,sandY+68);cx.fillText('בלו',W*.75,sandY+68);
+  if(msgT>0){cx.globalAlpha=Math.min(1,msgT*2);cx.fillStyle='#fff';cx.font='800 28px system-ui';
+   cx.strokeStyle='rgba(10,26,38,.8)';cx.lineWidth=5;cx.strokeText(msg,W/2,H*.3);cx.fillText(msg,W/2,H*.3);cx.globalAlpha=1;}},
+ state(){return{ptsMe,ptsAi,ball:ball?{x:Math.round(ball.x),y:Math.round(ball.y)}:null,meX:Math.round(me.x),wins};},
+ hooks:{jump(){if(me&&me.ground){me.vy=-480;me.ground=false;}},moveTo(x){dragX=x;},release(){dragX=null;},ballPos(){return ball?[ball.x,ball.y]:null;},setPts(a,b){ptsMe=a;ptsAi=b;}}
+};
+
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>

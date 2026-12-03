@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>קוקי ומשחק הריבועים</title>
+<style>
+html,body{margin:0;height:100%;background:#0d1420;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 100% at 50% 0%,#1d3252 0%,#0d1420 75%)}
+canvas{display:block;touch-action:none}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(13,20,32,.88);backdrop-filter:blur(6px);z-index:5;padding:24px}
+.ov h1{font-size:29px;margin:0 0 8px;color:#7ae0ff}
+.ov h2{font-size:16px;margin:0 0 16px;color:#ffd166;font-weight:600}
+.ov p{font-size:14.5px;line-height:1.75;color:#e8ecf6;margin:0 0 20px;max-width:330px}
+.btn{background:linear-gradient(120deg,#7ae0ff,#ffd166);color:#0c1c2c;border:none;border-radius:16px;padding:14px 34px;font-size:17px;font-weight:800;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.small{font-size:12px;color:#9aa3c0;margin-top:14px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 0;color:#fff;font-weight:700;font-size:15px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000}
+.hidden{display:none!important}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas>
+<div id="hud" class="hidden"><div id="hScore">0 ♦</div><div id="hLvl"></div><div id="hLives"></div></div>
+<div id="ovStart" class="ov"><h1>קוקי ומשחק הריבועים</h1><h2>סמנו קווים, סגרו ריבועים</h2><p>געו בין שתי נקודות כדי למתוח קו. מי שמשלים ריבוע מקבל אותו וזוכה בתור נוסף. היזהרו: קו לא זהיר נותן לקוקי העיפרון ריבוע במתנה! מי שסוגר יותר ריבועים מנצח.</p><button class="btn" id="bStart">לסמן</button><div class="small" id="best"></div></div>
+<div id="ovOver" class="ov hidden"><h1>סוף הלוח</h1><h2 id="overStats"></h2><button class="btn" id="bAgain">עוד לוח</button></div>
+</div>
+<script>
+'use strict';
+const KEY='dboxBest',LVLWORD='לוח';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=0,H=0,DPR=Math.min(devicePixelRatio||1,2);
+const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='menu',score=0,lives=3,level=1,best=+(localStorage.getItem(KEY)||0),shake=0,flash=0,G=null;
+function resize(){const w=Math.min(innerWidth,480),h=innerHeight;cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*DPR;cv.height=h*DPR;cx.setTransform(DPR,0,0,DPR,0,0);W=w;H=h;if(G&&G.layout)G.layout();}
+function upd(){$('hScore').textContent=score+' ♦';$('hLvl').textContent=LVLWORD+' '+level;$('hLives').textContent='♥'.repeat(Math.max(lives,0));}
+function startGame(){score=0;lives=3;level=1;wins=0;phase='play';G.reset();upd();$('ovStart').classList.add('hidden');$('ovOver').classList.add('hidden');$('hud').classList.remove('hidden');}
+function endGame(){if(phase==='over')return;phase='over';best=Math.max(best,score);localStorage.setItem(KEY,best);
+ $('overStats').textContent='ניקוד '+score+' · ניצחונות '+wins+' · שיא '+best;$('ovOver').classList.remove('hidden');$('hud').classList.add('hidden');}
+
+const N=5;// dots per side
+let edges={},boxes=[],turn=0,wins=0,aiT=0,msg='',msgT=0,ox=0,oy=0,cell=0,hov=-1;
+const eid=(r,c,d)=>r+'_'+c+'_'+d;// d: 0=right, 1=down
+function boxEdges(r,c){return[eid(r,c,0),eid(r+1,c,0),eid(r,c,1),eid(r,c+1,1)];}
+function boxCount(r,c){return boxEdges(r,c).filter(e=>edges[e]).length;}
+function edgesOfBox(){const m={};for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++)for(const e of boxEdges(r,c)){(m[e]=m[e]||[]).push([r,c]);}return m;}
+const E2B=edgesOfBox();
+function claim(e,who){edges[e]=who;let made=0;
+ for(const [r,c] of E2B[e]){if(boxes[r][c]===-1&&boxCount(r,c)===4){boxes[r][c]=who;made++;}}
+ return made;}
+function aiMove(){const free=Object.keys(E2B).filter(e=>!edges[e]);
+ const win=free.filter(e=>E2B[e].some(([r,c])=>boxes[r][c]===-1&&boxCount(r,c)===3));
+ let pick;
+ if(win.length)pick=win[Math.floor(Math.random()*win.length)];
+ else{const safe=free.filter(e=>!E2B[e].some(([r,c])=>boxes[r][c]===-1&&boxCount(r,c)===2));
+  if(safe.length)pick=safe[Math.floor(Math.random()*safe.length)];
+  else pick=free[Math.floor(Math.random()*free.length)];}
+ if(level>=2&&win.length>1){// take chain greedily: pick the winning edge that opens fewest new boxes
+  pick=win[0];}
+ return pick;}
+function afterMove(made){if(made>0){score+=turn===0?made*10:0;if(turn===0){flash=.15;msg=made>1?'כפולה!':'שלכם!';msgT=1;}upd();}
+ else turn=1-turn;
+ const left=free0();
+ if(left===0){const me=boxes.flat().filter(b=>b===0).length,ai=boxes.flat().filter(b=>b===1).length;
+  if(me>ai){wins++;score+=40;level=Math.min(3,level+1);msg='ניצחתם!';flash=.3;}
+  else{lives--;msg='קוקי ניצח';shake=.5;}
+  upd();setTimeout(()=>{if(phase!=='play')return;if(lives<=0)endGame();else G.reset();},1500);}
+ else if(turn===1)aiT=.7;}
+function free0(){return Object.keys(E2B).filter(e=>!edges[e]).length;}
+function playEdge(e){if(phase!=='play'||turn!==0||!E2B[e]||edges[e])return false;
+ const made=claim(e,0);afterMove(made);return true;}
+G={layout(){cell=Math.min(W,H)*.96/N;ox=(W-cell*N)/2+cell*.5;oy=H*.5-cell*N/2+cell*.5;},
+ reset(){edges={};boxes=[];for(let r=0;r<N-1;r++){boxes.push(new Array(N-1).fill(-1));}turn=0;aiT=0;msg='';},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  if(turn===1&&phase==='play'){aiT-=dt;if(aiT<=0){aiT=1e9;const e=aiMove();if(e){const made=claim(e,1);afterMove(made);}}}},
+ down(x,y){if(turn!==0)return;
+  let bestE=null,bestD=26;
+  for(const e in E2B){if(edges[e])continue;const[r,c,d]=e.split('_').map(Number);
+   const x1=ox+c*cell,y1=oy+r*cell,x2=d===0?x1+cell:x1,y2=d===0?y1:y1+cell;
+   const mx=(x1+x2)/2,my=(y1+y2)/2,dd=Math.hypot(x-mx,y-my);
+   if(dd<bestD){bestD=dd;bestE=e;}}
+  if(bestE)playEdge(bestE);},
+ draw(t){cx.fillStyle='#12203a';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#f4eede';cx.beginPath();cx.roundRect(ox-cell*.7,oy-cell*.7,cell*N+cell*.4,cell*N+cell*.4,18);cx.fill();
+  for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){const b=boxes[r][c];if(b>=0){
+   cx.fillStyle=b===0?'rgba(122,224,255,.55)':'rgba(255,120,140,.55)';
+   cx.fillRect(ox+c*cell+4,oy+r*cell+4,cell-8,cell-8);
+   cx.font='800 '+cell*.4+'px system-ui';cx.textAlign='center';cx.fillStyle=b===0?'#1d6a8a':'#8a1d30';
+   cx.fillText(b===0?'♥':'✎',ox+c*cell+cell/2,oy+r*cell+cell*.66);}}
+  for(const e in edges){const[r,c,d]=e.split('_').map(Number);
+   const x1=ox+c*cell,y1=oy+r*cell,x2=d===0?x1+cell:x1,y2=d===0?y1:y1+cell;
+   cx.strokeStyle=edges[e]===0?'#1d6a8a':'#c2385a';cx.lineWidth=6;cx.lineCap='round';
+   cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();}
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){cx.fillStyle='#3a4a6a';cx.beginPath();cx.arc(ox+c*cell,oy+r*cell,6,0,TAU);cx.fill();
+   cx.fillStyle='#8fa4c8';cx.beginPath();cx.arc(ox+c*cell-1.5,oy+r*cell-1.5,2.2,0,TAU);cx.fill();}
+  const me=boxes.flat().filter(b=>b===0).length,ai=boxes.flat().filter(b=>b===1).length;
+  cx.fillStyle='#1d6a8a';cx.font='800 20px system-ui';cx.textAlign='center';cx.fillText('אתם: '+me,W*.3,oy-cell*1.1);
+  cx.fillStyle='#c2385a';cx.fillText('קוקי: '+ai,W*.7,oy-cell*1.1);
+  cx.save();cx.translate(W*.5,oy+cell*N+cell*.35);cx.scale(.8,.8);
+  cx.fillStyle='#c2385a';cx.beginPath();cx.roundRect(-6,-26,12,34,5);cx.fill();
+  cx.fillStyle='#f2d5a0';cx.beginPath();cx.moveTo(-6,8);cx.lineTo(6,8);cx.lineTo(0,20);cx.closePath();cx.fill();
+  cx.fillStyle='#3a2c14';cx.beginPath();cx.moveTo(-2.6,14.5);cx.lineTo(2.6,14.5);cx.lineTo(0,20);cx.closePath();cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-2,-14,2.4,0,TAU);cx.arc(2,-14,2.4,0,TAU);cx.fill();
+  cx.fillStyle='#0d1420';cx.beginPath();cx.arc(-2,-14,1.1,0,TAU);cx.arc(2,-14,1.1,0,TAU);cx.fill();cx.restore();
+  cx.fillStyle='#ffd166';cx.font='700 14px system-ui';cx.textAlign='center';
+  cx.fillText(turn===0?'התור שלכם':'קוקי מסמן...',W/2,oy-cell*1.6);
+  if(msgT>0){cx.globalAlpha=Math.min(1,msgT*2);cx.fillStyle='#fff';cx.font='800 26px system-ui';cx.fillText(msg,W/2,H*.5);cx.globalAlpha=1;}},
+ state(){return{me:boxes.flat().filter(b=>b===0).length,ai:boxes.flat().filter(b=>b===1).length,edges:Object.keys(edges).length,turn,wins};},
+ hooks:{playEdge,freeEdges(){return Object.keys(E2B).filter(e=>!edges[e]);},setLevel(n){level=n;}}
+};
+
+resize();
+$('bStart').onclick=startGame;$('bAgain').onclick=startGame;
+if(best)$('best').textContent='השיא שלכם: '+best;
+function pt(e){const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.down&&G.down(p[0],p[1],e.pointerId);});
+cv.addEventListener('pointermove',e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.move&&G.move(p[0],p[1],e.pointerId);});
+const upH=e=>{e.preventDefault();if(phase!=='play')return;const p=pt(e);G.up&&G.up(p[0],p[1],e.pointerId);};
+cv.addEventListener('pointerup',upH);cv.addEventListener('pointercancel',upH);
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);G.draw(now/1000);cx.restore();if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+addEventListener('resize',resize);
+</script></body></html>
