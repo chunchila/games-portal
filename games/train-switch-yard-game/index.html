@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>רולי ומסילות הרכבת</title>
+<style>
+html,body{margin:0;height:100%;background:#101a2e;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,13,24,.85);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">רולי ומסילות הרכבת</h1><p id="op">רכבות צבעוניות יורדות במסילות אל התחנות. הקישו על המסילות המסומנות כדי להעביר רכבת ממסילה למסילה, וכוונו כל רכבת לתחנה באותו הצבע. שלוש טעויות ונגמר המשחק!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('המשמרת נגמרה','ניתבתם '+G.routed+' רכבות וצברתם '+score+' נקודות.','שחקו שוב');}
+const COLS=['#e05252','#f2c14e','#4e8ef2'];
+let trains=[],sw=[false,false],routed=0,wrong=0,spawnT=0,msg='',msgT=0;
+const G={
+ routed:0,
+ lx(i){return W*(0.25+0.25*i);},
+ sy(i){return i===0?H*0.34:H*0.6;},
+ reset(){trains=[];sw=[false,false];routed=0;this.routed=0;wrong=0;spawnT=1;msg='';msgT=0;},
+ toggle(i){if(i===0||i===1)sw[i]=!sw[i];},
+ down(x,y){for(let i=0;i<2;i++){
+  const sx=(this.lx(i)+this.lx(i+1))/2,sy=this.sy(i);
+  if(Math.hypot(x-sx,y-sy)<60){this.toggle(i);return;}}},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  spawnT-=dt;
+  const v=90+level*14;
+  if(spawnT<=0&&trains.length<4){spawnT=Math.max(.8,1.7-.09*level);
+   trains.push({lane:Math.floor(Math.random()*3),c:Math.floor(Math.random()*3),y:-70,p0:false,p1:false,ax:0,axt:1});}
+  for(const tr of trains){tr.y+=v*dt;
+   if(tr.axt<1){tr.axt=Math.min(1,tr.axt+dt/.3);}
+   if(!tr.p0&&tr.y>=this.sy(0)){tr.p0=true;
+    if(sw[0]&&tr.lane<=1){tr.ax=this.lx(tr.lane);tr.lane=1-tr.lane;tr.axt=0;}}
+   if(!tr.p1&&tr.y>=this.sy(1)){tr.p1=true;
+    if(sw[1]&&tr.lane>=1){tr.ax=this.lx(tr.lane);tr.lane=tr.lane===1?2:1;tr.axt=0;}}}
+  for(let i=trains.length-1;i>=0;i--){const tr=trains[i];
+   if(tr.y>H-150){
+    if(tr.lane===tr.c){routed++;this.routed=routed;score+=50;upd();
+     if(routed%8===0){level++;upd();msg='רמה עלתה!';msgT=1.2;}}
+    else{wrong++;lives--;upd();shake=.6;flash=1;msg='תחנה שגויה!';msgT=1;
+     if(lives<=0){trains.splice(i,1);gameOver();return;}}
+    trains.splice(i,1);}}
+ },
+ drawTrain(x,y,c){
+  cx.save();cx.translate(x,y);
+  cx.fillStyle=COLS[c];cx.beginPath();cx.roundRect(-24,-34,48,68,10);cx.fill();
+  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.roundRect(-24,-34,48,20,10);cx.fill();
+  cx.fillStyle='#222';cx.fillRect(-14,-46,12,14);
+  cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(-8,-20,6,0,7);cx.arc(8,-20,6,0,7);cx.fill();
+  cx.fillStyle='#123';cx.beginPath();cx.arc(-8,-20,2.8,0,7);cx.arc(8,-20,2.8,0,7);cx.fill();
+  cx.strokeStyle='#123';cx.lineWidth=2;cx.beginPath();cx.arc(0,-8,7,.3,Math.PI-.3);cx.stroke();
+  cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(-20,6,40,5);cx.fillRect(-20,16,40,5);
+  cx.restore();},
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#16233d');g.addColorStop(1,'#0c1526');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  for(let i=0;i<30;i++){cx.fillStyle='rgba(255,255,255,'+(.15+.15*Math.sin(t*2+i))+')';
+   cx.fillRect((i*97)%W,(i*61)%(H*.25),2,2);}
+  for(let l=0;l<3;l++){const x=this.lx(l);
+   cx.strokeStyle='#3d4d6b';cx.lineWidth=3;
+   cx.beginPath();cx.moveTo(x-14,60);cx.lineTo(x-14,H-140);cx.moveTo(x+14,60);cx.lineTo(x+14,H-140);cx.stroke();
+   cx.strokeStyle='#2a3850';cx.lineWidth=4;
+   for(let y=70;y<H-140;y+=26){cx.beginPath();cx.moveTo(x-18,y);cx.lineTo(x+18,y);cx.stroke();}}
+  for(let i=0;i<2;i++){const sx=(this.lx(i)+this.lx(i+1))/2,sy=this.sy(i);
+   const x0=this.lx(i),x1=this.lx(i+1);
+   cx.strokeStyle=sw[i]?'#ffd75e':'#3d4d6b';cx.lineWidth=sw[i]?4:3;
+   cx.beginPath();cx.moveTo(x0-14,sy-40);cx.lineTo(x1-14,sy+40);cx.moveTo(x0+14,sy-40);cx.lineTo(x1+14,sy+40);cx.stroke();
+   cx.fillStyle=sw[i]?'rgba(255,215,94,.2)':'rgba(120,140,180,.12)';
+   cx.beginPath();cx.arc(sx,sy,26+ (sw[i]?2*Math.sin(t*6):0),0,7);cx.fill();
+   cx.strokeStyle=sw[i]?'#ffd75e':'#7c8dab';cx.lineWidth=2;
+   cx.beginPath();cx.arc(sx,sy,26,0,7);cx.stroke();
+   cx.fillStyle=sw[i]?'#ffd75e':'#7c8dab';cx.font='800 15px system-ui';cx.textAlign='center';
+   cx.fillText('⇄',sx,sy+6);}
+  for(let l=0;l<3;l++){const x=this.lx(l);
+   cx.fillStyle='#5b3a1e';cx.beginPath();cx.roundRect(x-44,H-140,88,64,6);cx.fill();
+   cx.fillStyle=COLS[l];cx.beginPath();cx.moveTo(x-52,H-140);cx.lineTo(x,H-176);cx.lineTo(x+52,H-140);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.roundRect(x-14,H-118,28,42,4);cx.fill();}
+  for(const tr of trains){
+   const x=tr.axt<1?tr.ax+(this.lx(tr.lane)-tr.ax)*(tr.axt<.5?2*tr.axt*tr.axt:1-Math.pow(-2*tr.axt+2,2)/2):this.lx(tr.lane);
+   this.drawTrain(x,tr.y,tr.c);}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('נותבו: '+routed+'  ·  טעויות: '+wrong,W/2,96);
+  if(msgT>0){cx.fillStyle='#ffd75e';cx.font='800 24px system-ui';cx.fillText(msg,W/2,H*.5);}
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';
+  cx.fillText('געו במעגל שבין המסילות כדי להחליף כיוון',W/2,H-24);
+ },
+ state(){return{trains:trains.map(tr=>({lane:tr.lane,c:tr.c,y:Math.round(tr.y)})),sw:[sw[0],sw[1]],routed,wrong};},
+ hooks:{toggle(i){G.toggle(i);}}
+};
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

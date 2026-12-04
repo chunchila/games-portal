@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>צפי וקפיצות האגם</title>
+<style>
+html,body{margin:0;height:100%;background:#07262b;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(4,20,24,.85);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">צפי וקפיצות האגם</h1><p id="op">עזרו לצפי הצפרדע לפנות את האגם: בחרו צפרדע וקפצו מעל צפרדע אחרת אל נגע ריקה. הצפרדע שקפצו מעליה יוצאת מהאגם. נסו להישאר עם צפרדע אחת בלבד!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','צברתם '+score+' נקודות באגם של צפי.','שחקו שוב');}
+let board=[],sel=null,moves=0,pops=[],msg='',msgT=0;
+const N=7;
+function valid(r,c){return r>=0&&r<N&&c>=0&&c<N&&((r>=2&&r<=4)||(c>=2&&c<=4));}
+const G={
+ reset(){board=[];for(let r=0;r<N;r++){board.push([]);for(let c=0;c<N;c++)board[r].push(valid(r,c)?1:-1);}
+  board[3][3]=0;sel=null;moves=0;pops=[];msg='';msgT=0;},
+ cellXY(r,c){const s=Math.min(W*.92,H*.62)/N;return{x:W/2+(c-3)*s,y:H*.44+(r-3)*s,s:s};},
+ legal(){const out=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(board[r][c]!==1)continue;
+   for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+    const r2=r+2*dr,c2=c+2*dc;
+    if(valid(r2,c2)&&board[r2][c2]===0&&board[r+dr][c+dc]===1)out.push([r,c,r2,c2]);}}
+  return out;},
+ tap(r,c){if(!valid(r,c))return;
+  if(board[r][c]===1){sel=(sel&&sel[0]===r&&sel[1]===c)?null:[r,c];return;}
+  if(board[r][c]===0&&sel){const[sr,sc]=sel;
+   if(Math.abs(sr-r)+Math.abs(sc-c)===2&&board[(sr+r)/2][(sc+c)/2]===1){
+    board[r][c]=1;board[sr][sc]=0;board[(sr+r)/2][(sc+c)/2]=0;sel=null;moves++;
+    pops.push({r:r,c:c,t:.3});
+    const left=this.count();
+    if(left===1){const v=Math.max(20,220-moves*5);score+=v+level*25;upd();flash=.7;
+     msg='אגם פנוי! +'+(v+level*25);msgT=1.4;level++;
+     setTimeout(()=>{if(phase==='play')this.reset();},900);}
+    else if(this.legal().length===0){lives--;upd();flash=1;shake=.5;
+     if(lives<=0){gameOver();}
+     else{msg='אין עוד קפיצות... נסו שוב';msgT=1.4;
+      setTimeout(()=>{if(phase==='play')this.reset();},900);}}
+   }}},
+ count(){let n=0;for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(board[r][c]===1)n++;return n;},
+ down(x,y){let best=null,bd=1e9;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!valid(r,c))continue;
+   const p=this.cellXY(r,c),d=Math.hypot(x-p.x,y-p.y);
+   if(d<p.s*.55&&d<bd){bd=d;best=[r,c];}}
+  if(best)this.tap(best[0],best[1]);},
+ step(dt){msgT=Math.max(0,msgT-dt);pops.forEach(p=>p.t-=dt);pops=pops.filter(p=>p.t>0);},
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a3a41');g.addColorStop(1,'#051a1e');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.strokeStyle='rgba(120,220,230,.08)';cx.lineWidth=2;
+  for(let i=0;i<5;i++){cx.beginPath();cx.ellipse(W/2,H*.44,60+i*55+Math.sin(t+i)*6,30+i*28,0,0,7);cx.stroke();}
+  const dests=sel?this.legal().filter(m=>m[0]===sel[0]&&m[1]===sel[1]):[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){if(!valid(r,c))continue;
+   const p=this.cellXY(r,c),R=p.s*.42;
+   cx.fillStyle='#2f7d3b';cx.beginPath();cx.arc(p.x,p.y,R,0,7);cx.fill();
+   cx.fillStyle='#051a1e';cx.beginPath();cx.moveTo(p.x,p.y);cx.arc(p.x,p.y,R,-.4,.4);cx.fill();
+   if(board[r][c]===1){const pop=pops.find(q=>q.r===r&&q.c===c);
+    const sc=pop?1+.4*pop.t/.3:1;
+    const isSel=sel&&sel[0]===r&&sel[1]===c;
+    const by=isSel?Math.sin(t*8)*4:0;
+    cx.save();cx.translate(p.x,p.y-R*.35+by);cx.scale(sc,sc);
+    cx.fillStyle='#4cae4f';cx.beginPath();cx.arc(0,0,R*.78,0,7);cx.fill();
+    cx.beginPath();cx.arc(-R*.4,-R*.62,R*.3,0,7);cx.arc(R*.4,-R*.62,R*.3,0,7);cx.fill();
+    cx.fillStyle='#fff';cx.beginPath();cx.arc(-R*.4,-R*.62,R*.17,0,7);cx.arc(R*.4,-R*.62,R*.17,0,7);cx.fill();
+    cx.fillStyle='#123';cx.beginPath();cx.arc(-R*.4,-R*.62,R*.08,0,7);cx.arc(R*.4,-R*.62,R*.08,0,7);cx.fill();
+    cx.strokeStyle='#1c4d1e';cx.lineWidth=2;cx.beginPath();cx.arc(0,R*.1,R*.4,.4,Math.PI-.4);cx.stroke();
+    cx.restore();
+    if(isSel){cx.strokeStyle='#ffd75e';cx.lineWidth=3;cx.beginPath();cx.arc(p.x,p.y,R+4,0,7);cx.stroke();}}
+   if(dests.some(m=>m[2]===r&&m[3]===c)){cx.strokeStyle='rgba(255,215,94,'+(.5+.5*Math.sin(t*6))+')';cx.lineWidth=3;
+    cx.beginPath();cx.arc(p.x,p.y,R*.6,0,7);cx.stroke();}}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('צפרדעים: '+this.count()+'  ·  קפיצות: '+moves,W/2,H*.44+Math.min(W*.92,H*.62)/2+40);
+  if(msgT>0){cx.fillStyle='#ffd75e';cx.font='800 22px system-ui';cx.textAlign='center';cx.fillText(msg,W/2,H*.2);}
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.textAlign='center';
+  cx.fillText('געו בצפרדע ואז בנגע הריקה שאליה תקפוץ',W/2,H-24);
+ },
+ state(){return{pegs:this.count(),moves,sel:sel,legal:this.legal().length};},
+ hooks:{tap(r,c){G.tap(r,c);}}
+};
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

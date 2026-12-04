@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>גולי השוער</title>
+<style>
+html,body{margin:0;height:100%;background:#0d3d1f;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,26,14,.85);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">גולי השוער</h1><p id="op">שולי השועל בועט פנדלים ואתם גולי הכלב בשער! שימו לב לאיזה פינה הבעיטה מכוונת, והקישו על אותה פינה כדי לצלול ולעצור את הכדור. שלושה גולים ונגמר המשחק.</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('שריקת סיום','גולי עצר '+G.sv+' פנדלים וצבר '+score+' נקודות.','שחקו שוב');}
+let st='idle',stT=0,target=0,diveZ=-1,saves=0,conceded=0,streak=0,ballT=0,msg='',msgT=0,gx=0,gy=0;
+const G={
+ sv:0,
+ zx(i){return W*(0.2+0.3*(i%3));},
+ zy(i){return i<3?215:355;},
+ reset(){st='idle';stT=.8;target=0;diveZ=-1;saves=0;conceded=0;streak=0;ballT=0;msg='';msgT=0;gx=W/2;gy=430;this.sv=0;},
+ down(x,y){if(st!=='hint'&&st!=='shot')return;
+  let best=-1,bd=1e9;
+  for(let i=0;i<6;i++){const d=Math.hypot(x-this.zx(i),y-this.zy(i));if(d<90&&d<bd){bd=d;best=i;}}
+  if(best>=0)diveZ=best;},
+ step(dt){msgT=Math.max(0,msgT-dt);stT-=dt;
+  const dz=diveZ>=0?diveZ:1;
+  gx+=(this.zx(dz)-gx)*Math.min(1,dt*10);
+  gy+=(diveZ>=0?this.zy(dz)+30:430)-gy>0?0:0;
+  gy+=(((diveZ>=0)?this.zy(dz)+30:430)-gy)*Math.min(1,dt*10);
+  if(st==='idle'&&stT<=0){target=Math.floor(Math.random()*6);diveZ=-1;st='hint';
+   stT=Math.max(.35,1.15-.13*(level-1));}
+  else if(st==='hint'&&stT<=0){st='wind';stT=.45;}
+  else if(st==='wind'&&stT<=0){st='shot';ballT=0;}
+  else if(st==='shot'){ballT+=dt/Math.max(.25,.55-.04*(level-1));
+   if(ballT>=1){
+    if(diveZ===target){saves++;this.sv=saves;streak++;score+=100+streak*10;upd();
+     msg='עצירה! +'+(100+streak*10);msgT=1;flash=.5;
+     if(saves%5===0){level++;upd();msg='רמה עלתה!';msgT=1.2;}}
+    else{conceded++;streak=0;lives--;upd();shake=.6;flash=1;msg='גול...';msgT=1;
+     if(lives<=0){gameOver();return;}}
+    st='idle';stT=.9;}}
+ },
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7ec8ee');g.addColorStop(.5,'#b7e4a8');g.addColorStop(1,'#2f8f3e');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#3a5f8a';cx.fillRect(0,120,W,70);
+  for(let i=0;i<60;i++){cx.fillStyle=['#ffd75e','#e07a9a','#fff','#6ab04c'][i%4];
+   cx.beginPath();cx.arc(10+(i*37)%(W-20),132+(i*23)%50,4,0,7);cx.fill();}
+  const gx0=40,gx1=W-40,gy0=140,gy1=440;
+  cx.strokeStyle='rgba(255,255,255,.5)';cx.lineWidth=1;
+  for(let x=gx0;x<=gx1;x+=16){cx.beginPath();cx.moveTo(x,gy0);cx.lineTo(x,gy1);cx.stroke();}
+  for(let y=gy0;y<=gy1;y+=16){cx.beginPath();cx.moveTo(gx0,y);cx.lineTo(gx1,y);cx.stroke();}
+  cx.strokeStyle='#fff';cx.lineWidth=7;cx.lineCap='round';
+  cx.beginPath();cx.moveTo(gx0,gy1);cx.lineTo(gx0,gy0);cx.lineTo(gx1,gy0);cx.lineTo(gx1,gy1);cx.stroke();
+  for(let i=0;i<6;i++){cx.strokeStyle='rgba(255,255,255,.22)';cx.lineWidth=2;
+   cx.strokeRect(this.zx(i)-70,this.zy(i)-60,140,120);
+   if(st==='hint'&&i===target){cx.fillStyle='rgba(255,215,94,'+(.25+.2*Math.sin(t*10))+')';
+    cx.fillRect(this.zx(i)-70,this.zy(i)-60,140,120);}}
+  cx.fillStyle='#2f8f3e';cx.fillRect(0,gy1,W,H-gy1);
+  cx.save();cx.translate(gx,gy);
+  cx.fillStyle='#c98f4e';cx.beginPath();cx.arc(0,0,34,0,7);cx.fill();
+  cx.beginPath();cx.ellipse(-26,-26,10,18,-.4,0,7);cx.ellipse(26,-26,10,18,.4,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(0,8,16,0,7);cx.fill();
+  cx.fillStyle='#5b3a1e';cx.beginPath();cx.arc(0,2,5,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-11,-10,7,0,7);cx.arc(11,-10,7,0,7);cx.fill();
+  cx.fillStyle='#123';cx.beginPath();cx.arc(-11,-10,3.2,0,7);cx.arc(11,-10,3.2,0,7);cx.fill();
+  cx.fillStyle='#e07a9a';cx.beginPath();cx.arc(-40,10,11,0,7);cx.arc(40,10,11,0,7);cx.fill();
+  cx.restore();
+  const sx=W/2,sy2=640;
+  cx.save();cx.translate(sx+(st==='wind'?Math.sin(t*30)*3:0),sy2);
+  cx.fillStyle='#e8842c';cx.beginPath();cx.arc(0,0,30,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(-14,-22);cx.lineTo(-8,-40);cx.lineTo(0,-24);cx.moveTo(14,-22);cx.lineTo(8,-40);cx.lineTo(0,-24);cx.fill();
+  cx.beginPath();cx.ellipse(34,6,20,10,.4,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(0,10,14,0,7);cx.fill();
+  cx.beginPath();cx.ellipse(48,2,8,6,.4,0,7);cx.fill();
+  cx.fillStyle='#123';cx.beginPath();cx.arc(-9,-8,3.4,0,7);cx.arc(9,-8,3.4,0,7);cx.fill();
+  cx.restore();
+  if(st==='shot'||st==='wind'){const p=st==='wind'?0:Math.min(1,ballT);
+   const bx=sx+(this.zx(target)-sx)*p,by=sy2-40+(this.zy(target)-(sy2-40))*p;
+   const s=1-.45*p;
+   cx.save();cx.translate(bx,by);cx.scale(s,s);
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,17,0,7);cx.fill();
+   cx.fillStyle='#123';for(let a=0;a<5;a++){cx.beginPath();cx.arc(8*Math.cos(a*1.256+t*8),8*Math.sin(a*1.256+t*8),4,0,7);cx.fill();}
+   cx.restore();}
+  if(st!=='shot'&&st!=='wind'){cx.save();cx.translate(sx,sy2-40);
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,17,0,7);cx.fill();
+   cx.fillStyle='#123';for(let a=0;a<5;a++){cx.beginPath();cx.arc(8*Math.cos(a*1.256),8*Math.sin(a*1.256),4,0,7);cx.fill();}
+   cx.restore();}
+  cx.fillStyle='#fff';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('עצירות: '+saves+'  ·  ספג: '+conceded+(streak>1?'  ·  רצף '+streak:''),W/2,96);
+  if(msgT>0){cx.fillStyle='#ffd75e';cx.font='800 26px system-ui';cx.textAlign='center';cx.fillText(msg,W/2,H*.52);}
+  cx.fillStyle='rgba(255,255,255,.7)';cx.font='600 14px system-ui';
+  cx.fillText('הקישו על הפינה שאליה הבעיטה מכוונת',W/2,H-24);
+ },
+ state(){return{st,target,diveZ,saves,conceded,streak};},
+ hooks:{dive(z){if(z>=0&&z<6&&(st==='hint'||st==='shot'))diveZ=z;}}
+};
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

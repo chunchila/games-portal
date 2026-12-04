@@ -1228,5 +1228,55 @@
     "added": 125,
     "slug": "snakes-ladders-climb-game",
     "source": "https://github.com/chunchila/snakes-ladders-climb-game"
+  },
+  {
+    "name": "ציפי ומכונת הפרסים",
+    "shot": "shots/claw19.webp",
+    "cat": "ארקייד",
+    "desc": "הורידו את הטופר, תפסו בובות קטיפה והובילו אותן לפתח הפרסים",
+    "url": "games/claw-prize-grab-game/",
+    "added": 126,
+    "slug": "claw-prize-grab-game",
+    "source": "https://github.com/chunchila/claw-prize-grab-game"
+  },
+  {
+    "name": "דובי וקוביות השילוב",
+    "shot": "shots/dice19.webp",
+    "cat": "אסטרטגיה",
+    "desc": "שמרו קוביות, הטילו שוב והשיגו את השילוב שדובי דורש",
+    "url": "games/dice-combo-roll-game/",
+    "added": 127,
+    "slug": "dice-combo-roll-game",
+    "source": "https://github.com/chunchila/dice-combo-roll-game"
+  },
+  {
+    "name": "גולי השוער",
+    "shot": "shots/gk19.webp",
+    "cat": "ספורט",
+    "desc": "זהו את פינת הבעיטה של שולי השועל וצללו לעצור את הכדור",
+    "url": "games/goalkeeper-penalty-save-game/",
+    "added": 128,
+    "slug": "goalkeeper-penalty-save-game",
+    "source": "https://github.com/chunchila/goalkeeper-penalty-save-game"
+  },
+  {
+    "name": "רולי ומסילות הרכבת",
+    "shot": "shots/train19.webp",
+    "cat": "פאזל",
+    "desc": "החליפו מסילות וכוונו כל רכבת לתחנה בצבע שלה",
+    "url": "games/train-switch-yard-game/",
+    "added": 129,
+    "slug": "train-switch-yard-game",
+    "source": "https://github.com/chunchila/train-switch-yard-game"
+  },
+  {
+    "name": "צפי וקפיצות האגם",
+    "shot": "shots/peg19.webp",
+    "cat": "פאזל",
+    "desc": "קפצו מעל צפרדעים ופנו את האגם עד שתישאר צפרדע אחת",
+    "url": "games/peg-solitaire-jump-game/",
+    "added": 130,
+    "slug": "peg-solitaire-jump-game",
+    "source": "https://github.com/chunchila/peg-solitaire-jump-game"
   }
 ]

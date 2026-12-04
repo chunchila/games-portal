@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>דובי וקוביות השילוב</title>
+<style>
+html,body{margin:0;height:100%;background:#2a1a10;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,10,4,.85);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">דובי וקוביות השילוב</h1><p id="op">יש לכם חמש קוביות ושלוש הטלות בכל סיבוב. הקישו על קובייה כדי לשמור אותה, והטילו שוב את השאר. השיגו את השילוב שדובי דורש: שלישייה, רצף או בית מלא. אם לא הצלחתם, מאבדים לב!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','דובי ניצח הפעם. צברתם '+score+' נקודות.','שחקו שוב');}
+const GOALS=[
+ {name:'שלישייה (3 זהות)',pts:60,ok:d=>{const c=cnt(d);return c.some(n=>n>=3);}},
+ {name:'רצף של ארבע',pts:90,ok:d=>{const s=new Set(d);for(let a=1;a<=3;a++)if([a,a+1,a+2,a+3].every(v=>s.has(v)))return true;return false;}},
+ {name:'בית מלא (3+2)',pts:110,ok:d=>{const c=cnt(d).filter(n=>n>0).sort();return c.length===2&&c[0]===2&&c[1]===3||cnt(d).some(n=>n===5);}},
+ {name:'ארבע זהות',pts:140,ok:d=>cnt(d).some(n=>n>=4)},
+ {name:'רצף של חמש',pts:160,ok:d=>{const s=[...d].sort().join('');return s==='12345'||s==='23456';}}
+];
+function cnt(d){const c=[0,0,0,0,0,0,0];d.forEach(v=>c[v]++);return c;}
+let dice=[],held=[],rolls=0,goal=null,rollAnim=0,wait=0,msg='',msgT=0,bearBlink=0;
+const G={
+ reset(){dice=[1,1,1,1,1];held=[false,false,false,false,false];rolls=3;this.pick();rollAnim=0;wait=0;msg='';msgT=0;},
+ pick(){const lim=Math.min(GOALS.length,1+level+1);goal=GOALS[Math.floor(Math.random()*lim)];},
+ roll(){if(rolls<=0||wait>0)return;
+  for(let i=0;i<5;i++)if(!held[i])dice[i]=1+Math.floor(Math.random()*6);
+  rolls--;rollAnim=.4;this.check();},
+ check(){if(goal.ok(dice)){score+=goal.pts+rolls*20;upd();flash=.6;msg='הצלחתם! +'+(goal.pts+rolls*20);msgT=1.2;wait=1.2;this.won=true;}
+  else if(rolls<=0){lives--;upd();shake=.5;flash=1;msg='לא הצלחתם...';msgT=1.2;wait=1.2;this.won=false;}},
+ down(x,y){if(wait>0)return;
+  const dy=H*.46,sz=Math.min(W/6.2,70);
+  for(let i=0;i<5;i++){const dx=W/2+(i-2)*(sz+10);
+   if(Math.abs(x-dx)<sz/2+6&&Math.abs(y-dy)<sz/2+6){if(rolls<3&&rolls>0)held[i]=!held[i];return;}}
+  const bx=W/2,by=H*.7;
+  if(Math.abs(x-bx)<90&&Math.abs(y-by)<32)this.roll();},
+ step(dt){msgT=Math.max(0,msgT-dt);rollAnim=Math.max(0,rollAnim-dt);bearBlink+=dt;
+  if(wait>0){wait-=dt;if(wait<=0){
+   if(this.won){if(this.winCount===undefined)this.winCount=0;this.winCount++;if(this.winCount%3===0){level++;upd();}}
+   if(lives<=0){gameOver();return;}
+   this.won=false;dice=[1,1,1,1,1];held=[false,false,false,false,false];rolls=3;this.pick();}}},
+ pip(x,y,s,v){cx.fillStyle='#fffaf0';cx.beginPath();cx.roundRect(x-s/2,y-s/2,s,s,s*.18);cx.fill();
+  cx.strokeStyle='#b89a6a';cx.lineWidth=2;cx.stroke();
+  const P={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
+  cx.fillStyle='#2a1a10';P[v].forEach(p=>{cx.beginPath();cx.arc(x+p[0]*s*.25,y+p[1]*s*.25,s*.08,0,7);cx.fill();});},
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#4a2c18');g.addColorStop(1,'#241408');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#1d6b3a';cx.beginPath();cx.roundRect(20,H*.3,W-40,H*.5,24);cx.fill();
+  cx.strokeStyle='#6e4a26';cx.lineWidth=8;cx.stroke();
+  cx.save();cx.translate(W/2,150);
+  cx.fillStyle='#a8703a';cx.beginPath();cx.arc(0,0,44,0,7);cx.fill();
+  cx.beginPath();cx.arc(-34,-34,14,0,7);cx.arc(34,-34,14,0,7);cx.fill();
+  cx.fillStyle='#d9a566';cx.beginPath();cx.ellipse(0,12,20,15,0,0,7);cx.fill();
+  cx.fillStyle='#2a1a10';cx.beginPath();cx.arc(0,6,6,0,7);cx.fill();
+  const bl=Math.sin(bearBlink*2)>.97?1:7;
+  cx.beginPath();cx.ellipse(-16,-8,5,bl,0,0,7);cx.ellipse(16,-8,5,bl,0,0,7);cx.fill();
+  cx.strokeStyle='#2a1a10';cx.lineWidth=2;cx.beginPath();cx.arc(0,16,8,.3,Math.PI-.3);cx.stroke();
+  cx.restore();
+  cx.fillStyle='#ffd75e';cx.font='800 18px system-ui';cx.textAlign='center';
+  cx.fillText('המשימה: '+goal.name,W/2,H*.3+34);
+  cx.font='700 14px system-ui';cx.fillStyle='rgba(255,255,255,.8)';cx.fillText('שווי: '+goal.pts+' נקודות',W/2,H*.3+56);
+  const dy=H*.46,sz=Math.min(W/6.2,70);
+  for(let i=0;i<5;i++){const dx=W/2+(i-2)*(sz+10);
+   const jit=rollAnim>0&&!held[i]?Math.sin(t*60+i)*6:0;
+   const v=rollAnim>0&&!held[i]?1+Math.floor(Math.random()*6):dice[i];
+   this.pip(dx+jit,dy-(held[i]?14:0)+jit*.5,sz,v);
+   if(held[i]){cx.fillStyle='#ffd75e';cx.font='800 12px system-ui';cx.fillText('נשמרה',dx,dy+sz/2+4);}}
+  const bx=W/2,by=H*.7;
+  cx.fillStyle=rolls>0&&wait<=0?'#3ec96f':'#4a4a4a';cx.beginPath();cx.roundRect(bx-90,by-28,180,56,28);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 20px system-ui';cx.fillText(rolls>0?'הטלה ('+rolls+')':'אין הטלות',bx,by+7);
+  if(msgT>0){cx.fillStyle='#ffd75e';cx.font='800 24px system-ui';cx.fillText(msg,W/2,H*.2);}
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';
+  cx.fillText('הקישו על קובייה כדי לשמור אותה בין הטלות',W/2,H-24);
+ },
+ state(){return{dice:dice.slice(),held:held.slice(),rolls,goal:goal?goal.name:'',wait:Math.round(wait*10)/10};},
+ hooks:{roll(){G.roll();},hold(i){if(rolls<3&&rolls>0)held[i]=!held[i];},setDice(a){dice=a.slice();G.check();}}
+};
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

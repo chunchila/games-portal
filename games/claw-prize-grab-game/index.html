@@ -1,0 +1,152 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ציפי ומכונת הפרסים</title>
+<style>
+html,body{margin:0;height:100%;background:#141028;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,20,.85);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">ציפי ומכונת הפרסים</h1><p id="op">הטופר נע מצד לצד. הקישו כדי להוריד אותו, תפסו בובת קטיפה והובילו אותה לפתח הפרסים בצד. בובות גדולות שוות יותר נקודות, אבל עלולות להחליק מהטופר. השיגו את היעד לפני שנגמרים הניסיונות!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','צברתם '+score+' נקודות במכונת הפרסים של ציפי.','שחקו שוב');}
+const KINDS=[['#f4a261','דובי'],['#e07a9a','ארנבי'],['#6ab04c','צבּ'],['#a55eea','חתולי'],['#f7d154','גוזלי']];
+let toys=[],claw=null,attempts=0,target=0,earned=0,floats=[],msg='',msgT=0;
+const G={
+ reset(){attempts=6;target=120+80*(level-1);earned=0;floats=[];msg='';msgT=0;
+  claw={x:W/2,y:150,dir:1,st:'slide',toy:null,close:0};
+  this.spawnToys();},
+ spawnToys(){toys=[];const n=8;for(let i=0;i<n;i++){const r=rnd(15,24);
+   toys.push({x:150+i*(W-190)/(n-1)+rnd(-6,6),r:r,c:KINDS[i%5][0],kind:i%5,taken:false,gone:false});}},
+ shelfY(){return H-230;},
+ down(x,y){if(claw&&claw.st==='slide'){attempts--;claw.st='drop';}},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  floats.forEach(f=>{f.y-=40*dt;f.t-=dt;});floats=floats.filter(f=>f.t>0);
+  if(!claw)return;
+  const sp=120+level*18;
+  if(claw.st==='slide'){claw.x+=claw.dir*sp*dt;
+   if(claw.x<60){claw.x=60;claw.dir=1;}if(claw.x>W-60){claw.x=W-60;claw.dir=-1;}}
+  else if(claw.st==='drop'){claw.y+=260*dt;
+   const depth=this.shelfY()-6;
+   let hit=false;
+   for(const t of toys){if(!t.taken&&!t.gone&&Math.abs(t.x-claw.x)<26&&claw.y>=this.shelfY()-t.r*1.6){hit=true;break;}}
+   if(claw.y>=depth||hit){claw.y=Math.min(claw.y,depth);claw.st='grab';claw.grabT=.35;}
+  }
+  else if(claw.st==='grab'){claw.grabT-=dt;claw.close=1-claw.grabT/.35;
+   if(claw.grabT<=0){claw.close=1;
+    let best=null,bd=1e9;
+    for(const t of toys){if(t.taken||t.gone)continue;const d=Math.abs(t.x-claw.x);if(d<30&&d<bd){bd=d;best=t;}}
+    if(best){const p=clamp(1.15-best.r/26,.3,.95);
+     if(Math.random()<p){best.taken=true;claw.toy=best;msg='תפסתם!';msgT=.8;}
+     else{msg='החליק...';msgT=.8;shake=.3;}}
+    claw.st='rise';}}
+  else if(claw.st==='rise'){claw.y-=300*dt;claw.close=1;
+   if(claw.y<=150){claw.y=150;claw.st=claw.toy?'carry':'settle';}}
+  else if(claw.st==='carry'){const cx0=88;
+   claw.x+=Math.sign(cx0-claw.x)*220*dt;
+   if(Math.abs(claw.x-cx0)<6){claw.st='release';claw.relT=.3;}}
+  else if(claw.st==='release'){claw.relT-=dt;claw.close=clamp(claw.relT/.3,0,1);
+   if(claw.relT<=0&&claw.toy){const t=claw.toy;t.gone=true;claw.toy=null;
+    const v=Math.round(t.r*3);earned+=v;score+=v;upd();
+    floats.push({x:88,y:this.shelfY()-70,txt:'+'+v,t:1});
+    claw.st='settle';}}
+  else if(claw.st==='settle'){claw.close=Math.max(0,claw.close-dt*3);
+   if(claw.close<=0){claw.st='slide';
+    if(toys.every(t=>t.gone))this.spawnToys();
+    if(earned>=target){score+=50;level++;upd();flash=.7;msg='רמה עלתה! בונוס 50';msgT=1.2;this.reset();}
+    else if(attempts<=0){lives--;upd();flash=1;shake=.5;
+     if(lives<=0){gameOver();}
+     else{msg='נגמרו הניסיונות, נסו שוב';msgT=1.4;this.reset();}}}
+  }
+  if(claw.toy){claw.toy.y=claw.y+26;}
+ },
+ drawToy(t,x,y){cx.save();cx.translate(x,y);
+  cx.fillStyle=t.c;
+  if(t.kind===0){cx.beginPath();cx.arc(-t.r*.55,-t.r*.7,t.r*.38,0,7);cx.arc(t.r*.55,-t.r*.7,t.r*.38,0,7);cx.fill();}
+  if(t.kind===1){cx.beginPath();cx.ellipse(-t.r*.4,-t.r*1.3,t.r*.25,t.r*.7,0,0,7);cx.ellipse(t.r*.4,-t.r*1.3,t.r*.25,t.r*.7,0,0,7);cx.fill();}
+  if(t.kind===3){cx.beginPath();cx.moveTo(-t.r*.7,-t.r*.4);cx.lineTo(-t.r*.4,-t.r*1.2);cx.lineTo(-t.r*.1,-t.r*.5);cx.moveTo(t.r*.7,-t.r*.4);cx.lineTo(t.r*.4,-t.r*1.2);cx.lineTo(t.r*.1,-t.r*.5);cx.fill();}
+  cx.beginPath();cx.arc(0,0,t.r,0,7);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.9)';cx.beginPath();cx.arc(-t.r*.32,-t.r*.15,t.r*.16,0,7);cx.arc(t.r*.32,-t.r*.15,t.r*.16,0,7);cx.fill();
+  cx.fillStyle='#222';cx.beginPath();cx.arc(-t.r*.32,-t.r*.15,t.r*.07,0,7);cx.arc(t.r*.32,-t.r*.15,t.r*.07,0,7);cx.fill();
+  if(t.kind===4){cx.fillStyle='#e8842c';cx.beginPath();cx.moveTo(-t.r*.15,t.r*.15);cx.lineTo(t.r*.35,t.r*.28);cx.lineTo(-t.r*.15,t.r*.42);cx.fill();}
+  else{cx.strokeStyle='#222';cx.lineWidth=1.5;cx.beginPath();cx.arc(0,t.r*.22,t.r*.3,.3,Math.PI-.3);cx.stroke();}
+  cx.restore();},
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#241d4e');g.addColorStop(1,'#141028');
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const mx=24,mw=W-48,my=110,mh=H-300;
+  cx.fillStyle='#8a2b3d';cx.fillRect(mx-10,my-14,mw+20,mh+28);
+  cx.fillStyle='#1a1436';cx.fillRect(mx,my,mw,mh);
+  cx.fillStyle='rgba(140,200,255,.08)';cx.fillRect(mx,my,mw,mh);
+  cx.strokeStyle='rgba(180,220,255,.25)';cx.lineWidth=2;cx.strokeRect(mx,my,mw,mh);
+  cx.save();cx.beginPath();cx.rect(mx,my,mw,mh);cx.clip();
+  cx.fillStyle='rgba(255,255,255,.06)';cx.beginPath();cx.moveTo(mx+30,my);cx.lineTo(mx+90,my);cx.lineTo(mx+30,my+mh);cx.lineTo(mx-10,my+mh);cx.fill();
+  const sy=this.shelfY();
+  cx.fillStyle='#5b3a1e';cx.fillRect(mx,sy,mw,H-230-sy+40);
+  cx.fillStyle='#6e4a26';cx.fillRect(mx,sy,mw,8);
+  cx.fillStyle='#3ec96f';cx.fillRect(mx+8,sy-64,120,64);
+  cx.fillStyle='#2a9c53';cx.fillRect(mx+8,sy-64,120,10);
+  cx.fillStyle='#0c2b16';cx.fillRect(mx+18,sy-40,100,30);
+  cx.fillStyle='#fff';cx.font='700 15px system-ui';cx.textAlign='center';cx.fillText('פרסים',mx+68,sy-46+10);
+  cx.restore();
+  for(const ty of toys){if(!ty.gone&&!ty.taken)this.drawToy(ty,ty.x,sy-ty.r+4);}
+  for(const ty of toys){if(ty.taken&&!ty.gone&&claw&&claw.toy===ty)this.drawToy(ty,claw.x,claw.y+26);}
+  if(claw){
+   cx.strokeStyle='#aab';cx.lineWidth=3;cx.beginPath();cx.moveTo(claw.x,my-14);cx.lineTo(claw.x,claw.y);cx.stroke();
+   cx.save();cx.translate(claw.x,claw.y);
+   cx.fillStyle='#d5dae5';cx.beginPath();cx.arc(0,0,12,0,7);cx.fill();
+   cx.strokeStyle='#d5dae5';cx.lineWidth=5;cx.lineCap='round';
+   const o=.5+.5*(1-claw.close);
+   for(const s of[-1,1]){cx.beginPath();cx.moveTo(s*6,4);cx.quadraticCurveTo(s*(16+10*o),16,s*(14+12*o),30);cx.stroke();}
+   cx.restore();}
+  cx.fillStyle='#ffd75e';cx.font='800 16px system-ui';cx.textAlign='center';
+  cx.fillText('ניסיונות: '+attempts+'  ·  יעד: '+earned+'/'+target,W/2,96);
+  cx.save();cx.translate(W-70,70);
+  cx.fillStyle='#f7d154';cx.beginPath();cx.arc(0,0,18,0,7);cx.fill();
+  cx.beginPath();cx.ellipse(-14,2,10,6,-.5,0,7);cx.fill();
+  cx.fillStyle='#e8842c';cx.beginPath();cx.moveTo(-16,-2);cx.lineTo(-26,2);cx.lineTo(-16,6);cx.fill();
+  cx.fillStyle='#222';cx.beginPath();cx.arc(5,-5,2.5,0,7);cx.fill();
+  cx.strokeStyle='#e8842c';cx.lineWidth=2;cx.beginPath();cx.moveTo(-4,18);cx.lineTo(-4,26);cx.moveTo(6,18);cx.lineTo(6,26);cx.stroke();
+  cx.restore();
+  if(msgT>0){cx.fillStyle='#ffd75e';cx.font='800 22px system-ui';cx.textAlign='center';cx.fillText(msg,W/2,H*.55);}
+  for(const f of floats){cx.fillStyle='rgba(62,201,111,'+f.t+')';cx.font='800 20px system-ui';cx.textAlign='center';cx.fillText(f.txt,f.x,f.y);}
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.textAlign='center';
+  cx.fillText('הקישו כדי להוריד את הטופר',W/2,H-24);
+ },
+ state(){return{st:claw?claw.st:'-',clawX:claw?Math.round(claw.x):0,clawY:claw?Math.round(claw.y):0,
+  toysLeft:toys.filter(t=>!t.gone).length,attempts,target,earned};},
+ hooks:{drop(){G.down(0,0);}}
+};
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+flash*1.2+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>
