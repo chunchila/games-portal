@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מגי וקרב התורות</title>
+<style>
+html,body{margin:0;height:100%;background:#22132e;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.88);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#a55eea;color:#fff;box-shadow:0 6px 0 #7d3fc4;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #7d3fc4}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">ניצחונות 0</span><span id="hv">♥♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">מגי וקרב התורות</h1><p id="op">מגי הקוסם יוצא לדרך! בכל תור בחרו פעולה: התקפת שרביט, קסם ברק חזק (עולה מנה), שיקוי ריפוי או הגנה. נצחו את כל המפלצות שבדרך - כל ניצחון מקשה את הבאה. כמה רחוק תגיעו?</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='ניצחונות '+G.wins;hudV.textContent='♥'.repeat(Math.max(0,Math.ceil(G.php/10)));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('מגי נפל בקרב','ניצחתם '+G.wins+' מפלצות וצברתם '+score+' נקודות.','שחקו שוב');}
+const MONS=[
+ {n:'טיפשון הירוק',hp:22,atk:[3,6],c:'#6fbf4e',k:'slime'},
+ {n:'עטלף העין',hp:28,atk:[4,8],c:'#8c5ad8',k:'bat'},
+ {n:'גולם הסלע',hp:42,atk:[6,10],c:'#9aa7bd',k:'golem'},
+ {n:'דרקון הגחלים',hp:64,atk:[8,13],c:'#e05252',k:'dragon'}];
+let shake=0,flash=0;
+const G={
+ php:40,mphp:40,pmp:10,pots:2,wins:0,mi:0,ehp:0,emax:0,turn:'menu',guard:false,timer:0,log:'מה תעשו?',floats:[],eShake:0,pShake:0,castT:0,
+ mon(){const b=MONS[this.mi%MONS.length];const cyc=Math.floor(this.mi/MONS.length);
+  return{n:b.n,k:b.k,c:b.c,hp:b.hp+cyc*14,atk:[b.atk[0]+cyc*2,b.atk[1]+cyc*3]};},
+ reset(){this.php=40;this.mphp=40;this.pmp=10;this.pots=2;this.wins=0;this.mi=0;this.guard=false;this.floats=[];this.castT=0;this.spawn();},
+ spawn(){const m=this.mon();this.ehp=m.hp;this.emax=m.hp;this.cur=m;this.turn='menu';this.log=m.n+' מתקרב!';},
+ addFloat(x,y,txt,c){this.floats.push({x,y,txt,c,t:1});},
+ act(i){if(this.turn!=='menu')return;
+  if(i===0){const d=Math.floor(rnd(5,10));this.ehp-=d;this.addFloat(W*0.72,H*0.34,'-'+d,'#ffd75e');this.eShake=.3;this.log='מכת שרביט! '+d+' נזק';}
+  else if(i===1){if(this.pmp<4){this.log='אין מספיק מנה!';return;}this.pmp-=4;this.castT=.4;const d=Math.floor(rnd(12,17));this.ehp-=d;this.addFloat(W*0.72,H*0.34,'-'+d,'#8ad8ff');this.eShake=.4;this.log='ברק הקסם! '+d+' נזק';}
+  else if(i===2){if(this.pots<=0){this.log='אין שיקויים!';return;}this.pots--;const h=Math.min(14,this.mphp-this.php);this.php+=h;this.addFloat(W*0.28,H*0.52,'+'+h,'#7df79a');this.log='שיקוי! +'+h;}
+  else{this.guard=true;this.log='מגי מתגונן...';}
+  this.pmp=Math.min(10,this.pmp+2);upd();
+  if(this.ehp<=0){this.wins++;score+=100+this.emax;upd();this.log=this.cur.n+' הובס! +'+(100+this.emax);this.turn='won';this.timer=1.3;}
+  else{this.turn='foe';this.timer=0.9;}},
+ foeAct(){let d=Math.floor(rnd(this.cur.atk[0],this.cur.atk[1]+1));
+  if(this.guard){d=Math.ceil(d*0.35);this.guard=false;}
+  this.php-=d;this.pShake=.4;shake=.4;flash=.5;this.addFloat(W*0.28,H*0.52,'-'+d,'#ff7d6e');this.log=this.cur.n+' תוקף! '+d+' נזק';upd();
+  if(this.php<=0){this.php=0;this.turn='dead';this.timer=1.2;}
+  else this.turn='menu';},
+ step(dt){this.eShake=Math.max(0,this.eShake-dt);this.pShake=Math.max(0,this.pShake-dt);this.castT=Math.max(0,this.castT-dt);
+  for(const f of this.floats){f.y-=26*dt;f.t-=dt*0.8;}this.floats=this.floats.filter(f=>f.t>0);
+  if(this.turn==='foe'){this.timer-=dt;if(this.timer<=0)this.foeAct();}
+  else if(this.turn==='won'){this.timer-=dt;if(this.timer<=0){this.mi++;if(this.wins%2===0)this.pots=Math.min(3,this.pots+1);this.spawn();}}
+  else if(this.turn==='dead'){this.timer-=dt;if(this.timer<=0)gameOver();}},
+ drawMon(m,x,y,t){const b=Math.sin(t*3)*5;
+  cx.fillStyle='#0003';cx.beginPath();cx.ellipse(x,y+56,44,10,0,0,7);cx.fill();
+  if(m.k==='slime'){cx.fillStyle=m.c;cx.beginPath();cx.ellipse(x,y+20+b,42,34,0,0,7);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(x-14,y+6+b,8,0,7);cx.arc(x+14,y+6+b,8,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(x-14,y+8+b,4,0,7);cx.arc(x+14,y+8+b,4,0,7);cx.fill();}
+  else if(m.k==='bat'){cx.fillStyle=m.c;const w=Math.sin(t*10)*10;
+   cx.beginPath();cx.ellipse(x-34,y+b-w,26,12,-0.4,0,7);cx.ellipse(x+34,y+b-w,26,12,0.4,0,7);cx.fill();
+   cx.beginPath();cx.arc(x,y+b,26,0,7);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y-4+b,12,0,7);cx.fill();
+   cx.fillStyle='#e05252';cx.beginPath();cx.arc(x,y-4+b,6,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(x,y-4+b,2.6,0,7);cx.fill();}
+  else if(m.k==='golem'){cx.fillStyle=m.c;
+   cx.beginPath();cx.roundRect(x-30,y-20+b,60,66,10);cx.fill();
+   cx.beginPath();cx.roundRect(x-22,y-48+b,44,32,8);cx.fill();
+   cx.fillStyle='#6e7a90';cx.fillRect(x-30,y+10+b,60,6);
+   cx.fillStyle='#ffd75e';cx.beginPath();cx.arc(x-9,y-34+b,4,0,7);cx.arc(x+9,y-34+b,4,0,7);cx.fill();}
+  else{cx.fillStyle=m.c;cx.beginPath();cx.ellipse(x,y+16+b,40,32,0,0,7);cx.fill();
+   cx.beginPath();cx.roundRect(x+8,y-30+b,40,34,10);cx.fill();
+   cx.fillStyle='#ffd75e';cx.beginPath();cx.moveTo(x+14,y-30+b);cx.lineTo(x+18,y-46+b);cx.lineTo(x+24,y-30+b);cx.moveTo(x+30,y-30+b);cx.lineTo(x+36,y-46+b);cx.lineTo(x+40,y-30+b);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(x+32,y-16+b,5,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(x+33,y-15+b,2.6,0,7);cx.fill();
+   cx.fillStyle='#f2a03e';cx.beginPath();cx.arc(x+44,y-8+b,3+Math.sin(t*8)*1.5,0,7);cx.fill();}},
+ draw(t){const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#2e1a40');sky.addColorStop(1,'#170d22');cx.fillStyle=sky;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff8';for(let i=0;i<20;i++)cx.fillRect((i*97)%W,(i*61)%(H*0.4),2,2);
+  cx.fillStyle='#3d2a52';cx.fillRect(0,H*0.62,W,H*0.38);cx.fillStyle='#4a3560';cx.fillRect(0,H*0.62,W,6);
+  const es=this.eShake>0?rnd(-6,6):0;
+  this.drawMon(this.cur,W*0.72+es,H*0.36,t);
+  if(this.turn==='won'){cx.fillStyle='rgba(255,240,160,.5)';cx.beginPath();cx.arc(W*0.72,H*0.4,70,0,7);cx.fill();}
+  const ps=this.pShake>0?rnd(-5,5):0;
+  cx.save();cx.translate(W*0.28+ps,H*0.52);
+  cx.fillStyle='#0003';cx.beginPath();cx.ellipse(0,52,30,8,0,0,7);cx.fill();
+  cx.fillStyle='#4a3585';cx.beginPath();cx.moveTo(-20,50);cx.quadraticCurveTo(-24,-6,0,-10);cx.quadraticCurveTo(24,-6,20,50);cx.fill();
+  cx.fillStyle='#f2c9a0';cx.beginPath();cx.arc(0,-18,11,0,7);cx.fill();
+  cx.fillStyle='#6b4fc4';cx.beginPath();cx.moveTo(-16,-22);cx.lineTo(16,-22);cx.lineTo(2,-52);cx.fill();
+  cx.fillStyle='#ffd75e';cx.beginPath();cx.arc(2,-52,4,0,7);cx.fill();
+  cx.fillStyle='#123';cx.beginPath();cx.arc(-4,-18,2,0,7);cx.arc(4,-18,2,0,7);cx.fill();
+  cx.strokeStyle='#8c5a2e';cx.lineWidth=4;cx.beginPath();cx.moveTo(18,44);cx.lineTo(24,-14);cx.stroke();cx.lineWidth=1;
+  cx.fillStyle=this.castT>0?'#8ad8ff':'#5ad8e0';cx.beginPath();cx.arc(24,-18,6+(this.castT>0?Math.sin(t*20)*3:0),0,7);cx.fill();
+  cx.restore();
+  this.bar(W*0.72-70,H*0.12,140,12,this.ehp,this.emax,'#e05252');
+  cx.fillStyle='#fff';cx.font='800 15px system-ui';cx.textAlign='center';cx.fillText(this.cur.n,W*0.72,H*0.12-8);
+  this.bar(W*0.28-70,H*0.72,140,10,this.php,this.mphp,'#5fbf5f');
+  this.bar(W*0.28-70,H*0.72+16,140,8,this.pmp,10,'#5a9ee0');
+  cx.fillStyle='#fff';cx.font='700 13px system-ui';cx.fillText('מגי  ·  שיקויים: '+this.pots,W*0.28,H*0.72-8);
+  cx.fillStyle='#ffd75e';cx.font='800 18px system-ui';cx.fillText(this.log,W/2,H*0.8);
+  for(const f of this.floats){cx.globalAlpha=Math.min(1,f.t);cx.fillStyle=f.c;cx.font='800 26px system-ui';cx.fillText(f.txt,f.x,f.y);cx.globalAlpha=1;}
+  const labels=['התקפה','קסם (4)','שיקוי ('+this.pots+')','הגנה'];
+  for(let i=0;i<4;i++){const bx=W/2+(i%2===0?86:-86),by=H*0.86+(i<2?0:62);
+   const dis=(i===1&&this.pmp<4)||(i===2&&this.pots<=0)||this.turn!=='menu';
+   cx.fillStyle=dis?'rgba(90,70,120,.5)':'#6b4fc4';cx.beginPath();cx.roundRect(bx-78,by-24,156,52,14);cx.fill();
+   cx.fillStyle=dis?'rgba(255,255,255,.4)':'#fff';cx.font='800 19px system-ui';cx.textAlign='center';cx.fillText(labels[i],bx,by+8);}},
+ bar(x,y,w,h,v,mx,c){cx.fillStyle='#0006';cx.beginPath();cx.roundRect(x,y,w,h,h/2);cx.fill();
+  if(v>0){cx.fillStyle=c;cx.beginPath();cx.roundRect(x,y,Math.max(h,w*v/mx),h,h/2);cx.fill();}},
+ state(){return{php:this.php,pmp:this.pmp,ehp:this.ehp,turn:this.turn,pots:this.pots,wins:this.wins};},
+ hooks:{act(i){G.act(i);}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
+ for(let i=0;i<4;i++){const bx=W/2+(i%2===0?86:-86),by=H*0.86+(i<2?0:62);
+  if(Math.abs(x-bx)<78&&Math.abs(y-by)<30)G.act(i);}});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,80,60,'+Math.min(.35,flash*.35)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score},G.state());
+window.__game=hk;
+</script></body></html>

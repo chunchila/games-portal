@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>אורין ומבוך המפתחות</title>
+<style>
+html,body{margin:0;height:100%;background:#14210f;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.88);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#5fbf5f;color:#fff;box-shadow:0 6px 0 #3d8c3d;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #3d8c3d}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">אורין ומבוך המפתחות</h1><p id="op">אורין הלוחם ירד אל המבוך! גררו את האצבע על המסך כדי ללכת. החרב מכה לבד כשמפלצת מתקרבת. אספו 3 מפתחות זהב כדי לפתוח את הדלת הנעולה, ורדו במדרגות אל המפלס הבא. לבבות מרפאים!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','אורין צבר '+score+' נקודות והגיע למפלס '+level+'.','שחקו שוב');}
+let shake=0,flash=0;
+const MAPS=[
+["#########","#...#..k#","#.m.....#","#...##..#","###.....#","#....m..#","#..###..#","#k......#","#....#..#","#.m..#k.#","#.......#","####D####","####S####","#########"],
+["#########","#k....m.#","#.##.##.#","#.......#","#.##.##.#","#.#.m.#.#","#.#.k.#.#","#.#...#.#","#.#####.#","#..m.#.k#","#.......#","####D####","####S####","#########"],
+["#########","#k......#","#.#####.#","#.#...#.#","#.#.k.#.#","#.#.#.#.#","#.m.#...#","#.#####.#","#.......#","#..m.#k.#","#.......#","####D####","####S####","#########"]];
+const joy={on:false,ox:0,oy:0,dx:0,dy:0};
+const G={
+ x:0,y:0,fx:0,fy:1,invuln:0,swing:0,cd:0,keys:0,slimes:[],hearts:[],parts:[],map:null,ts:0,
+ tile(c,r){if(!this.map||r<0||c<0||r>=this.map.length||c>=9)return'#';return this.map[r][c];},
+ walk(c,r){const t=this.tile(c,r);return t!=='#'&&!(t==='D'&&this.keys<3);},
+ reset(){this.map=MAPS[(level-1)%MAPS.length];this.ts=Math.min(W/9,H/15);this.ox=(W-9*this.ts)/2;this.oy=(H-14*this.ts)/2;
+  this.x=1.5*this.ts+this.ox;this.y=10.5*this.ts+this.oy;this.fx=0;this.fy=-1;this.invuln=0;this.swing=0;this.cd=0;this.keys=0;this.hearts=[];this.parts=[];
+  this.slimes=[];for(let r=0;r<14;r++)for(let c=0;c<9;c++)if(this.map[r][c]==='m')this.slimes.push({x:(c+.5)*this.ts+this.ox,y:(r+.5)*this.ts+this.oy,hp:2,dx:0,dy:0,wt:0,hurt:0});
+  const extra=Math.min(2,level-1);for(let i=0;i<extra;i++)this.slimes.push({x:this.ox+1.5*this.ts,y:this.oy+1.5*this.ts,hp:2,dx:0,dy:0,wt:0,hurt:0});},
+ hitWall(x,y){const r=11;
+  for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]]){const c=Math.floor((x+ox-this.ox)/this.ts),rr=Math.floor((y+oy-this.oy)/this.ts);if(!this.walk(c,rr))return true;}return false;},
+ hurtS(){if(this.invuln>0)return;lives--;upd();shake=.5;flash=.7;this.invuln=1.4;if(lives<=0)gameOver();},
+ step(dt){const f=dt*60;
+  let mx=0,my=0;if(joy.on){mx=joy.dx;my=joy.dy;const l=Math.hypot(mx,my);if(l>0.2){mx/=l;my/=l;}else{mx=0;my=0;}}
+  if(mx||my){this.fx=mx;this.fy=my;const sp=3.4*f;
+   if(!this.hitWall(this.x+mx*sp,this.y))this.x+=mx*sp;
+   if(!this.hitWall(this.x,this.y+my*sp))this.y+=my*sp;}
+  const cc=Math.floor((this.x-this.ox)/this.ts),rr=Math.floor((this.y-this.oy)/this.ts);
+  if(this.tile(cc,rr)==='k'){this.map[rr]=this.map[rr].slice(0,cc)+'.'+this.map[rr].slice(cc+1);this.keys++;score+=50;upd();flash=.3;}
+  if(this.tile(cc,rr)==='S'&&this.keys>=3){level++;score+=200;upd();flash=.8;this.reset();return;}
+  for(let i=this.hearts.length-1;i>=0;i--){const h=this.hearts[i];if(Math.hypot(h.x-this.x,h.y-this.y)<24){this.hearts.splice(i,1);lives=Math.min(4,lives+1);upd();}}
+  this.cd=Math.max(0,this.cd-dt);this.swing=Math.max(0,this.swing-dt);
+  for(const s of this.slimes){if(s.dead)continue;s.hurt=Math.max(0,s.hurt-dt);
+   const d=Math.hypot(s.x-this.x,s.y-this.y);
+   if(this.cd<=0&&d<52){this.cd=0.55;this.swing=0.22;s.hp--;s.hurt=.3;
+    const a=Math.atan2(s.y-this.y,s.x-this.x);s.x+=Math.cos(a)*16;s.y+=Math.sin(a)*16;
+    for(let i=0;i<6;i++)this.parts.push({x:s.x,y:s.y,vx:rnd(-2,2),vy:rnd(-2,2),t:.4,c:'#8fdd6f'});
+    if(s.hp<=0){s.dead=true;score+=20;upd();if(Math.random()<0.35)this.hearts.push({x:s.x,y:s.y});}}
+   if(d<150){const a=Math.atan2(this.y-s.y,this.x-s.x);s.dx=Math.cos(a);s.dy=Math.sin(a);}
+   else{s.wt-=dt;if(s.wt<=0){s.wt=rnd(0.8,1.8);const a=rnd(0,7);s.dx=Math.cos(a);s.dy=Math.sin(a);}}
+   const sp=(0.7+level*0.12)*f,nx=s.x+s.dx*sp,ny=s.y+s.dy*sp;
+   const sc=Math.floor((nx-this.ox)/this.ts),sr=Math.floor((ny-this.oy)/this.ts);
+   if(this.tile(sc,sr)!=='#'&&this.tile(sc,sr)!=='D'){s.x=nx;s.y=ny;}else{s.dx*=-1;s.dy*=-1;}
+   if(d<26)this.hurtS();}
+  for(const p of this.parts){p.x+=p.vx*f;p.y+=p.vy*f;p.t-=dt;}this.parts=this.parts.filter(p=>p.t>0);
+  this.invuln=Math.max(0,this.invuln-dt);},
+ draw(t){cx.fillStyle='#0d1a0a';cx.fillRect(0,0,W,H);
+  for(let r=0;r<14;r++)for(let c=0;c<9;c++){const x=this.ox+c*this.ts,y=this.oy+r*this.ts,tt=this.map[r][c];
+   if(tt==='#'){cx.fillStyle='#3d4a35';cx.fillRect(x,y,this.ts,this.ts);cx.fillStyle='#4e5c45';cx.fillRect(x+3,y+3,this.ts-6,this.ts-6);}
+   else{cx.fillStyle=(r+c)%2?'#24361c':'#2a3f20';cx.fillRect(x,y,this.ts,this.ts);
+    if(tt==='k'){cx.fillStyle='#ffd75e';const ky=y+this.ts/2+Math.sin(t*3)*3;cx.beginPath();cx.arc(x+this.ts/2,ky-4,6,0,7);cx.fill();cx.fillRect(x+this.ts/2-2,ky,4,10);cx.fillRect(x+this.ts/2-2,ky+6,7,3);}
+    if(tt==='D'){cx.fillStyle=this.keys>=3?'#c9a44e':'#6e5a34';cx.fillRect(x+2,y,this.ts-4,this.ts);
+     if(this.keys>=3){cx.fillStyle='#ffe9a8';cx.fillRect(x+this.ts/2-2,y+4,4,this.ts-8);}else{cx.fillStyle='#3d2f18';cx.beginPath();cx.arc(x+this.ts/2,y+this.ts/2,5,0,7);cx.fill();}}
+    if(tt==='S'){cx.fillStyle='#1a1208';cx.fillRect(x+2,y+2,this.ts-4,this.ts-4);cx.fillStyle='#c9a44e';for(let i=0;i<3;i++)cx.fillRect(x+6,y+6+i*8,this.ts-12,4);}}}
+  for(const h of this.hearts){cx.fillStyle='#e05252';cx.font='800 18px system-ui';cx.textAlign='center';cx.fillText('♥',h.x,h.y+6);}
+  for(const s of this.slimes){if(s.dead)continue;const b=Math.sin(t*6+s.x)*2;
+   cx.fillStyle=s.hurt>0?'#d4f7b0':'#6fbf4e';cx.beginPath();cx.ellipse(s.x,s.y+b,14,11,0,0,7);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x-5,s.y-3+b,3.4,0,7);cx.arc(s.x+5,s.y-3+b,3.4,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(s.x-5,s.y-2+b,1.8,0,7);cx.arc(s.x+5,s.y-2+b,1.8,0,7);cx.fill();}
+  for(const p of this.parts){cx.fillStyle=p.c;cx.globalAlpha=Math.min(1,p.t*2.5);cx.beginPath();cx.arc(p.x,p.y,3,0,7);cx.fill();cx.globalAlpha=1;}
+  const blink=this.invuln>0&&Math.floor(t*10)%2===0;
+  if(!blink){const a=Math.atan2(this.fy,this.fx);
+   cx.save();cx.translate(this.x,this.y);
+   cx.fillStyle='#0003';cx.beginPath();cx.ellipse(0,12,12,4,0,0,7);cx.fill();
+   cx.fillStyle='#3a6fd8';cx.beginPath();cx.roundRect(-9,-10,18,22,7);cx.fill();
+   cx.fillStyle='#f2c9a0';cx.beginPath();cx.arc(0,-16,9,0,7);cx.fill();
+   cx.fillStyle='#8c5a2e';cx.beginPath();cx.arc(0,-19,9.5,Math.PI,0);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(-3,-15,1.6,0,7);cx.arc(3,-15,1.6,0,7);cx.fill();
+   cx.save();cx.rotate(a+Math.PI/2+(this.swing>0?Math.sin((0.22-this.swing)/0.22*Math.PI)*1.6-0.8:0.3));
+   cx.fillStyle='#c9d2dd';cx.fillRect(-2,-34,4,26);cx.fillStyle='#8c5a2e';cx.fillRect(-5,-10,10,4);cx.restore();
+   cx.restore();}
+  if(joy.on){cx.fillStyle='rgba(255,255,255,.18)';cx.beginPath();cx.arc(joy.ox,joy.oy,40,0,7);cx.fill();
+   cx.fillStyle='rgba(255,255,255,.4)';cx.beginPath();cx.arc(joy.ox+joy.dx*26,joy.oy+joy.dy*26,16,0,7);cx.fill();}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('מפתחות: '+this.keys+' / 3',W/2,64);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('גררו כדי ללכת · החרב אוטומטית',W/2,H-20);},
+ state(){return{x:Math.floor(this.x),y:Math.floor(this.y),keys:this.keys,slimes:this.slimes.filter(s=>!s.dead).length,door:this.keys>=3};},
+ hooks:{dir(x,y){joy.on=true;joy.ox=G.x;joy.oy=G.y-100;joy.dx=x;joy.dy=y;},stop(){joy.on=false;joy.dx=0;joy.dy=0;}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();joy.on=true;joy.ox=e.clientX-r.left;joy.oy=e.clientY-r.top;joy.dx=0;joy.dy=0;});
+cv.addEventListener('pointermove',e=>{if(!joy.on)return;const r=cv.getBoundingClientRect();joy.dx=(e.clientX-r.left-joy.ox)/40;joy.dy=(e.clientY-r.top-joy.oy)/40;});
+addEventListener('pointerup',()=>{joy.on=false;joy.dx=0;joy.dy=0;});
+addEventListener('pointercancel',()=>{joy.on=false;joy.dx=0;joy.dy=0;});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,240,180,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

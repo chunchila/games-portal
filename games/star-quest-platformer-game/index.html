@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>נובה ומסע הכוכבים</title>
+<style>
+html,body{margin:0;height:100%;background:#1c1440;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#5f9df2;color:#fff;box-shadow:0 6px 0 #3d72c4;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #3d72c4}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">נובה ומסע הכוכבים</h1><p id="op">נובה יוצאת לאסוף כוכבים! החזיקו את צדדי המסך כדי לרוץ, הקישו באמצע כדי לקפוץ (ואפשר עוד קפיצה באוויר). אספו את כל הכוכבים כדי לפתוח את דלת הכוכבים. אפשר לקפוץ על הסרטנים - אבל אל תיגעו בהם מהצד!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','נובה אספה '+score+' נקודות.','שחקו שוב');}
+let shake=0,flash=0;
+const ptrs={};
+const G={
+ x:60,y:0,vx:0,vy:0,face:1,air:false,dj:true,invuln:0,cam:0,parts:[],
+ build(){const lw=W*3.2,g=H*0.8;this.lw=lw;this.ground=g;
+  this.plats=[{x:0,y:g,w:lw,h:80},{x:lw*0.18,y:g-90,w:130,h:18},{x:lw*0.34,y:g-160,w:120,h:18},{x:lw*0.5,y:g-100,w:140,h:18},{x:lw*0.63,y:g-190,w:110,h:18},{x:lw*0.78,y:g-120,w:150,h:18},{x:lw*0.9,y:g-210,w:110,h:18}];
+  this.stars=[{x:lw*0.2,y:g-140},{x:lw*0.38,y:g-210},{x:lw*0.52,y:g-150},{x:lw*0.66,y:g-240},{x:lw*0.84,y:g-170},{x:lw*0.93,y:g-260}];
+  this.crabs=[];const n=1+Math.min(2,level);for(let i=0;i<n;i++){const p=this.plats[2+i*2];this.crabs.push({x:p.x+20,y:p.y-24,min:p.x+6,max:p.x+p.w-46,dir:1,dead:false});}
+  this.door={x:60,y:g-96,open:false};this.got=0;},
+ reset(){this.x=60;this.y=H*0.8-60;this.vx=0;this.vy=0;this.face=1;this.air=false;this.dj=true;this.invuln=0;this.cam=0;this.parts=[];this.build();},
+ jump(){if(!this.air){this.vy=-14.5;this.air=true;}
+  else if(this.dj){this.vy=-12;this.dj=false;for(let i=0;i<6;i++)this.parts.push({x:this.x,y:this.y,vx:rnd(-2,2),vy:rnd(0,2),t:.4});}},
+ hurt(){if(this.invuln>0)return;lives--;upd();shake=.5;flash=.7;this.invuln=2;this.vy=-9;this.vx=-this.face*6;
+  if(lives<=0)gameOver();},
+ step(dt){const f=dt*60;
+  let mv=0;if(ptrs.l)mv-=1;if(ptrs.r)mv+=1;
+  this.vx+=((mv*5.6)-this.vx)*0.25*f;if(mv)this.face=mv;
+  this.vy+=0.7*f;this.x+=this.vx*f;this.y+=this.vy*f;
+  this.x=Math.max(10,Math.min(this.lw-20,this.x));
+  let land=false;
+  for(const p of this.plats){if(this.vy>=0&&this.x>p.x-8&&this.x<p.x+p.w+8&&this.y>=p.y&&this.y-this.vy*f<=p.y+10){this.y=p.y;this.vy=0;land=true;}}
+  if(land){this.air=false;this.dj=true;}else if(this.vy>1)this.air=true;
+  for(const c of this.crabs){if(c.dead)continue;c.x+=c.dir*(0.5+level*0.15)*f;if(c.x<c.min||c.x>c.max)c.dir*=-1;
+   if(Math.abs(this.x-(c.x+20))<34&&Math.abs(this.y-(c.y+12))<34){
+    if(this.vy>2&&this.y<c.y){c.dead=true;score+=50;upd();this.vy=-10;for(let i=0;i<8;i++)this.parts.push({x:c.x+20,y:c.y,vx:rnd(-3,3),vy:rnd(-4,0),t:.5});}
+    else this.hurt();}}
+  for(const s of this.stars){if(!s.got&&Math.abs(this.x-s.x)<30&&Math.abs(this.y-40-s.y)<36){s.got=true;this.got++;score+=100;upd();flash=.3;
+   for(let i=0;i<8;i++)this.parts.push({x:s.x,y:s.y,vx:rnd(-2.5,2.5),vy:rnd(-3,1),t:.5});
+   if(this.got>=this.stars.length)this.door.open=true;}}
+  if(this.door.open&&Math.abs(this.x-(this.door.x+30))<36&&this.y>this.door.y&&this.y<this.door.y+100){level++;score+=300;upd();flash=.8;this.reset();}
+  for(const p of this.parts){p.x+=p.vx*f;p.y+=p.vy*f;p.t-=dt;}this.parts=this.parts.filter(p=>p.t>0);
+  this.invuln=Math.max(0,this.invuln-dt);
+  this.cam=Math.max(0,Math.min(this.lw-W,this.x-W*0.42));},
+ drawStar(x,y,r,t){cx.save();cx.translate(x,y);cx.rotate(Math.sin(t*2)*0.2);cx.fillStyle='#ffd75e';cx.beginPath();
+  for(let i=0;i<5;i++){const a=-Math.PI/2+i*2*Math.PI/5,a2=a+Math.PI/5;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r);cx.lineTo(Math.cos(a2)*r*0.45,Math.sin(a2)*r*0.45);}
+  cx.fill();cx.restore();},
+ draw(t){const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#241a52');sky.addColorStop(.6,'#4a3585');sky.addColorStop(1,'#7a5fb5');cx.fillStyle=sky;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff9';for(let i=0;i<24;i++){const sx=(i*173-this.cam*0.2)%W;cx.fillRect((sx+W)%W,20+(i*67)%(H*0.5),2.5,2.5);}
+  cx.save();cx.translate(-this.cam,0);
+  cx.fillStyle='#3d2b6b';for(let i=0;i<5;i++){const hx=i*this.lw/4.5;cx.beginPath();cx.arc(hx,this.ground+10,150,Math.PI,0);cx.fill();}
+  for(const p of this.plats){cx.fillStyle=p.h>40?'#6b4f9e':'#8a6bc4';cx.beginPath();cx.roundRect(p.x,p.y,p.w,p.h,p.h>40?0:9);cx.fill();
+   cx.fillStyle='#a98ee0';cx.fillRect(p.x,p.y,p.w,5);}
+  const d=this.door;cx.fillStyle=d.open?'#ffd75e':'#4a3585';cx.beginPath();cx.roundRect(d.x,d.y,60,96,26);cx.fill();
+  cx.fillStyle=d.open?'#fff3c0':'#2c2050';cx.beginPath();cx.roundRect(d.x+10,d.y+14,40,82,20);cx.fill();
+  if(d.open)this.drawStar(d.x+30,d.y+44,14,t);else{cx.fillStyle='#8a6bc4';cx.font='800 20px system-ui';cx.textAlign='center';cx.fillText('★',d.x+30,d.y+52);}
+  for(const s of this.stars)if(!s.got){const b=Math.sin(t*3+s.x)*4;this.drawStar(s.x,s.y+b,15,t);}
+  for(const c of this.crabs){if(c.dead)continue;cx.fillStyle='#b0578d';cx.beginPath();cx.arc(c.x+20,c.y+12,17,0,7);cx.fill();
+   cx.fillStyle='#8c3d6e';cx.fillRect(c.x+6,c.y+20,8,8);cx.fillRect(c.x+26,c.y+20,8,8);
+   cx.strokeStyle='#8c3d6e';cx.lineWidth=4;cx.beginPath();cx.moveTo(c.x+8,c.y+2);cx.lineTo(c.x+2,c.y-8);cx.moveTo(c.x+32,c.y+2);cx.lineTo(c.x+38,c.y-8);cx.stroke();cx.lineWidth=1;
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(c.x+13,c.y+8,4.5,0,7);cx.arc(c.x+27,c.y+8,4.5,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(c.x+13+c.dir*2,c.y+9,2.2,0,7);cx.arc(c.x+27+c.dir*2,c.y+9,2.2,0,7);cx.fill();}
+  for(const p of this.parts){cx.fillStyle='rgba(255,230,140,'+p.t*2+')';cx.beginPath();cx.arc(p.x,p.y,3.5,0,7);cx.fill();}
+  const blink=this.invuln>0&&Math.floor(t*10)%2===0;
+  if(!blink){const run=this.air?0:Math.sin(t*16)*5*(Math.abs(this.vx)>0.5?1:0);
+   cx.save();cx.translate(this.x,this.y);cx.scale(this.face,1);
+   cx.fillStyle='#0003';if(!this.air){cx.beginPath();cx.ellipse(0,3,18,5,0,0,7);cx.fill();}
+   cx.fillStyle='#3ec9a7';cx.beginPath();cx.roundRect(-12,-44,26,34,10);cx.fill();
+   cx.fillStyle='#2a9c80';cx.fillRect(-8,-12,8,12+run);cx.fillRect(4,-12,8,12-run);
+   cx.fillStyle='#123';cx.fillRect(-10,-2+run,10,5);cx.fillRect(2,-2-run,10,5);
+   cx.fillStyle='#f2c9a0';cx.beginPath();cx.arc(2,-52,13,0,7);cx.fill();
+   cx.fillStyle='#e05252';cx.beginPath();cx.arc(2,-56,13.5,Math.PI,0);cx.fill();cx.fillRect(-11.5,-58,27,6);
+   cx.fillStyle='#123';cx.beginPath();cx.arc(7,-52,2.4,0,7);cx.fill();
+   cx.strokeStyle='#f2c9a0';cx.lineWidth=4;cx.beginPath();cx.moveTo(12,-34);cx.lineTo(22,-40-run);cx.stroke();cx.lineWidth=1;
+   this.drawStar(24,-44-run,6,t);cx.restore();}
+  cx.restore();
+  cx.fillStyle='rgba(10,8,24,.5)';cx.beginPath();cx.arc(52,H-56,34,0,7);cx.fill();cx.beginPath();cx.arc(W-52,H-56,34,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 24px system-ui';cx.textAlign='center';cx.fillText('◀',52,H-47);cx.fillText('▶',W-52,H-47);
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.fillText('★ '+this.got+' / '+this.stars.length,W/2,64);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('צדדים לריצה · אמצע לקפיצה',W/2,H-20);},
+ state(){return{x:Math.floor(this.x),y:Math.floor(this.y),got:this.got,door:this.door.open,air:this.air};},
+ hooks:{jump(){G.jump();},hold(d,on){ptrs[d]=on;}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();const x=e.clientX-r.left;
+ if(x<W*0.28)ptrs.l=true;else if(x>W*0.72)ptrs.r=true;else G.jump();});
+addEventListener('pointerup',()=>{ptrs.l=false;ptrs.r=false;});
+addEventListener('pointercancel',()=>{ptrs.l=false;ptrs.r=false;});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,240,180,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>
