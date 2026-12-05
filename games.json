@@ -1278,5 +1278,55 @@
     "added": 130,
     "slug": "peg-solitaire-jump-game",
     "source": "https://github.com/chunchila/peg-solitaire-jump-game"
+  },
+  {
+    "name": "פילי ומגדל הטבעות",
+    "shot": "shots/hanoi20.webp",
+    "cat": "פאזל",
+    "desc": "העבירו את הטבעות בין המוטות בלי להניח גדולה על קטנה",
+    "url": "games/hanoi-disk-tower-game/",
+    "added": 131,
+    "slug": "hanoi-disk-tower-game",
+    "source": "https://github.com/chunchila/hanoi-disk-tower-game"
+  },
+  {
+    "name": "גמי ומשיכת החבל",
+    "shot": "shots/tug20.webp",
+    "cat": "ספורט",
+    "desc": "הקישו מהר ומשכו את החבל לפני שקראבי מושך אתכם לבוץ",
+    "url": "games/tug-of-war-tap-game/",
+    "added": 132,
+    "slug": "tug-of-war-tap-game",
+    "source": "https://github.com/chunchila/tug-of-war-tap-game"
+  },
+  {
+    "name": "פולי וקפיצת החבל",
+    "shot": "shots/rope20.webp",
+    "cat": "ילדים",
+    "desc": "קפצו בדיוק כשהחבל עובר מתחת לרגליים של החתולה",
+    "url": "games/jump-rope-timing-game/",
+    "added": 133,
+    "slug": "jump-rope-timing-game",
+    "source": "https://github.com/chunchila/jump-rope-timing-game"
+  },
+  {
+    "name": "מינה ומכרה הזהב",
+    "shot": "shots/gold20.webp",
+    "cat": "ארקייד",
+    "desc": "שגרו את הקרס, תפסו זהב ויהלומים והגיעו ליעד הכסף",
+    "url": "games/gold-miner-swing-hook-game/",
+    "added": 134,
+    "slug": "gold-miner-swing-hook-game",
+    "source": "https://github.com/chunchila/gold-miner-swing-hook-game"
+  },
+  {
+    "name": "טוטו ודו-קרב האבנים",
+    "shot": "shots/rps20.webp",
+    "cat": "אסטרטגיה",
+    "desc": "אבן, נייר ומספריים מול סרטן שלומד את הבחירות שלכם",
+    "url": "games/rock-paper-duel-game/",
+    "added": 135,
+    "slug": "rock-paper-duel-game",
+    "source": "https://github.com/chunchila/rock-paper-duel-game"
   }
 ]

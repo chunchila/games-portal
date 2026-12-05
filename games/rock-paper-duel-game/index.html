@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>טוטו ודו-קרב האבנים</title>
+<style>
+html,body{margin:0;height:100%;background:#1c2a44;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">טוטו ודו-קרב האבנים</h1><p id="op">אבן, נייר ומספריים מול טוטו הסרטן הערמומי. הראשון שמנצח שלוש פעמים לוקח את הסיבוב. טוטו לומד מה אתם אוהבים לבחור, אז תהיו בלתי צפויים!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','צברתם '+score+' נקודות.','שחקו שוב');}
+
+let mw=0,aw=0,myP=-1,aiP=-1,st='pick',resT=0,hist=[0,0,0],streak=0,msg='',msgT=0,forced=-1;
+const beats=(a,b)=>(a-b+3)%3===1;
+const NAMES=['אבן','נייר','מספריים'];
+const G={
+ reset(){mw=0;aw=0;myP=-1;aiP=-1;st='pick';resT=0;hist=[0,0,0];streak=0;msg='';msgT=0;forced=-1;},
+ aiChoose(){if(forced>=0){const f=forced;forced=-1;return f;}
+  const pr=Math.min(.6,.12+.07*level);
+  if(Math.random()<pr){let m=0;for(let i=1;i<3;i++)if(hist[i]>hist[m])m=i;return (m+1)%3;}
+  return Math.floor(Math.random()*3);},
+ pick(i){if(st!=='pick')return;myP=i;aiP=this.aiChoose();hist[i]++;st='reveal';resT=1.2;
+  if(beats(myP,aiP)){mw++;streak++;score+=20+streak*5;upd();msg='ניצחתם בסיבוב!';flash=.4;}
+  else if(beats(aiP,myP)){aw++;streak=0;msg='טוטו ניצח בסיבוב';shake=.3;}
+  else{msg='תיקו';}
+  msgT=1.2;},
+ down(x,y){if(st!=='pick')return;for(let i=0;i<3;i++){const bx=W*(.2+.3*i),by=H*.78;if(Math.hypot(x-bx,y-by)<52){this.pick(i);return;}}},
+ step(dt){msgT=Math.max(0,msgT-dt);
+  if(st==='reveal'){resT-=dt;if(resT<=0){
+   if(mw>=3){score+=100+level*20;level++;upd();flash=.8;this.reset();msg='ניצחתם את הסיבוב! +'+(100+(level-1)*20);msgT=1.4;}
+   else if(aw>=3){lives--;upd();flash=1;shake=.5;if(lives<=0){gameOver();return;}this.reset();msg='טוטו לקח את הסיבוב';msgT=1.4;}
+   else{st='pick';myP=-1;aiP=-1;}}}},
+ sym(k,x,y,s,hide){cx.save();cx.translate(x,y);
+  if(hide){cx.fillStyle='#d94f3a';cx.beginPath();cx.roundRect(-s*.45,-s*.4,s*.9,s*.8,s*.25);cx.fill();cx.fillStyle='#fff';cx.font='800 '+s*.5+'px system-ui';cx.textAlign='center';cx.fillText('?',0,s*.18);cx.restore();return;}
+  if(k===0){cx.fillStyle='#8d8a96';cx.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2,r=s*.42*(.88+.14*Math.sin(i*2.7));cx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}cx.closePath();cx.fill();cx.fillStyle='rgba(255,255,255,.3)';cx.beginPath();cx.arc(-s*.14,-s*.14,s*.1,0,7);cx.fill();}
+  else if(k===1){cx.fillStyle='#fffaf0';cx.beginPath();cx.roundRect(-s*.34,-s*.42,s*.68,s*.84,s*.08);cx.fill();cx.strokeStyle='#b8a888';cx.lineWidth=2;cx.stroke();cx.strokeStyle='#9bb4d8';for(let i=-2;i<=2;i++){cx.beginPath();cx.moveTo(-s*.24,i*s*.14);cx.lineTo(s*.24,i*s*.14);cx.stroke();}}
+  else{cx.strokeStyle='#d5dae5';cx.lineWidth=s*.09;cx.lineCap='round';cx.beginPath();cx.moveTo(-s*.3,-s*.4);cx.lineTo(s*.12,s*.1);cx.moveTo(s*.3,-s*.4);cx.lineTo(-s*.12,s*.1);cx.stroke();
+   cx.strokeStyle='#e05252';cx.lineWidth=s*.12;cx.beginPath();cx.arc(-s*.16,s*.26,s*.12,0,7);cx.stroke();cx.beginPath();cx.arc(s*.16,s*.26,s*.12,0,7);cx.stroke();}
+  cx.restore();},
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2a3f66');g.addColorStop(1,'#101a2e');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  // crab
+  cx.save();cx.translate(W/2,190+Math.sin(t*3)*4);
+  cx.fillStyle='#d94f3a';cx.beginPath();cx.ellipse(0,0,56,38,0,0,7);cx.fill();
+  cx.strokeStyle='#d94f3a';cx.lineWidth=9;cx.lineCap='round';cx.beginPath();cx.moveTo(-44,-10);cx.lineTo(-76,-40);cx.moveTo(44,-10);cx.lineTo(76,-40);cx.stroke();
+  cx.beginPath();cx.arc(-80,-46,12,0,7);cx.arc(80,-46,12,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-16,-44,10,0,7);cx.arc(16,-44,10,0,7);cx.fill();cx.fillStyle='#123';cx.beginPath();cx.arc(-16,-43,4.5,0,7);cx.arc(16,-43,4.5,0,7);cx.fill();
+  cx.strokeStyle='#7a1f12';cx.lineWidth=3;cx.beginPath();cx.arc(0,6,14,.3,Math.PI-.3);cx.stroke();
+  cx.restore();
+  const show=st==='reveal';
+  this.sym(aiP,W/2,H*.4,86,!show);
+  cx.fillStyle='rgba(255,255,255,.7)';cx.font='700 15px system-ui';cx.textAlign='center';cx.fillText('טוטו',W/2,H*.4+66);
+  if(show)this.sym(myP,W/2,H*.56,86,false);
+  cx.fillStyle='#ffd75e';cx.font='800 18px system-ui';cx.fillText('אתם '+mw+' - '+aw+' טוטו  ·  רצף '+streak,W/2,96);
+  for(let i=0;i<3;i++){const bx=W*(.2+.3*i),by=H*.78;
+   cx.fillStyle=(st==='pick')?'rgba(255,255,255,.12)':'rgba(255,255,255,.05)';cx.beginPath();cx.arc(bx,by,52,0,7);cx.fill();
+   cx.strokeStyle=(myP===i&&show)?'#ffd75e':'rgba(255,255,255,.3)';cx.lineWidth=3;cx.stroke();
+   this.sym(i,bx,by-4,62,false);cx.fillStyle='#fff';cx.font='700 13px system-ui';cx.fillText(NAMES[i],bx,by+44);}
+  if(msgT>0){cx.fillStyle='#fff7c2';cx.font='800 22px system-ui';cx.fillText(msg,W/2,H*.66);}
+ },
+ state(){return{mw,aw,myP,aiP,st,streak,hist:hist.slice()};},
+ hooks:{pick(i){G.pick(i);},forceAI(i){forced=i;}}
+};
+
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+Math.min(.5,flash*.5)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

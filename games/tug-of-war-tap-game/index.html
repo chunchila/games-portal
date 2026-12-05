@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>גמי ומשיכת החבל</title>
+<style>
+html,body{margin:0;height:100%;background:#2a3b1c;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">גמי ומשיכת החבל</h1><p id="op">גמי הצפרדע במשיכת חבל מול קראבי הסרטן! הקישו מהר ככל האפשר כדי למשוך את החבל לצד שלכם לפני שקראבי מושך אתכם לבוץ. כל רמה קראבי חזק יותר.</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','צברתם '+score+' נקודות.','שחקו שוב');}
+
+let pos=0,vel=0,burst=0,burstT=0,msg='',msgT=0,roundT=0,taps=0,wins=0;
+const G={
+ reset(){pos=0;vel=0;burst=0;burstT=1;msg='';msgT=0;roundT=.7;taps=0;},
+ down(){if(roundT>0)return;vel+=.15;taps++;},
+ step(dt){msgT=Math.max(0,msgT-dt);if(roundT>0){roundT-=dt;return;}
+  burstT-=dt;if(burstT<=0){burstT=rnd(.6,1.4);burst=rnd(0,1)*(.3+.1*level);}
+  const ai=.5+.08*level+burst;
+  vel+=-ai*dt;vel*=Math.pow(.2,dt);pos+=vel*dt;
+  if(pos>=1){wins++;score+=100+level*20;level++;upd();flash=.8;msg='ניצחתם את החבל!';msgT=1.2;this.reset();roundT=1.2;}
+  else if(pos<=-1){lives--;upd();shake=.5;flash=1;msg='נפלתם לבוץ';msgT=1.2;if(lives<=0){gameOver();return;}this.reset();roundT=1.2;}
+ },
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#8fd0f0');g.addColorStop(.45,'#cfe9a8');g.addColorStop(1,'#4c8a2e');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const gy=H*.55,mx=W/2+pos*W*.14;
+  cx.fillStyle='#6b4a2a';cx.beginPath();cx.ellipse(W/2,gy+62,W*.14,16,0,0,7);cx.fill();
+  cx.fillStyle='#e05252';cx.fillRect(W/2-W*.14-2,gy-70,4,110);cx.fillStyle='#5aa0f0';cx.fillRect(W/2+W*.14-2,gy-70,4,110);
+  cx.strokeStyle='#c9a46a';cx.lineWidth=7;cx.lineCap='round';
+  const sag=Math.sin(t*14)*(roundT>0?0:3);
+  cx.beginPath();cx.moveTo(mx-W*.24,gy);cx.quadraticCurveTo(mx,gy+16+sag,mx+W*.24,gy);cx.stroke();
+  cx.fillStyle='#ffd75e';cx.beginPath();cx.moveTo(mx,gy-6);cx.lineTo(mx-9,gy-30);cx.lineTo(mx+9,gy-30);cx.fill();
+  // crab (left, AI)
+  const cxl=mx-W*.21;cx.save();cx.translate(cxl,gy+10);
+  cx.fillStyle='#d94f3a';cx.beginPath();cx.ellipse(0,0,34,24,0,0,7);cx.fill();
+  cx.strokeStyle='#d94f3a';cx.lineWidth=6;cx.beginPath();cx.moveTo(18,-8);cx.lineTo(44,-26);cx.moveTo(-18,10);cx.lineTo(-40,26);cx.moveTo(-14,16);cx.lineTo(-26,34);cx.stroke();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-10,-24,7,0,7);cx.arc(10,-24,7,0,7);cx.fill();cx.fillStyle='#123';cx.beginPath();cx.arc(-10,-24,3,0,7);cx.arc(10,-24,3,0,7);cx.fill();
+  cx.restore();
+  // frog (right, player)
+  const fx=mx+W*.21,tilt=Math.min(1,Math.abs(vel)*3);cx.save();cx.translate(fx,gy+6);cx.rotate(.15*tilt);
+  cx.fillStyle='#4cae4f';cx.beginPath();cx.ellipse(0,0,32,26,0,0,7);cx.fill();
+  cx.beginPath();cx.arc(-14,-26,11,0,7);cx.arc(14,-26,11,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-14,-26,6,0,7);cx.arc(14,-26,6,0,7);cx.fill();cx.fillStyle='#123';cx.beginPath();cx.arc(-14,-26,3,0,7);cx.arc(14,-26,3,0,7);cx.fill();
+  cx.strokeStyle='#1c4d1e';cx.lineWidth=3;cx.beginPath();cx.arc(0,2,10,.3,Math.PI-.3);cx.stroke();
+  cx.restore();
+  cx.fillStyle='#fff';cx.font='800 17px system-ui';cx.textAlign='center';cx.fillText('הקשות: '+taps+'  ·  ניצחונות: '+wins,W/2,96);
+  if(msgT>0){cx.fillStyle='#fff7c2';cx.font='800 24px system-ui';cx.fillText(msg,W/2,H*.3);}
+  cx.fillStyle='rgba(255,255,255,.8)';cx.font='600 14px system-ui';cx.fillText('הקישו מהר כדי למשוך',W/2,H-24);
+ },
+ state(){return{pos:Math.round(pos*100)/100,vel:Math.round(vel*100)/100,taps,wins,roundT:Math.round(roundT*10)/10};},
+ hooks:{tap(){G.down(0,0);}}
+};
+
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+Math.min(.5,flash*.5)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

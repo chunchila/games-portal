@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מינה ומכרה הזהב</title>
+<style>
+html,body{margin:0;height:100%;background:#2a1a10;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#3ec96f;color:#fff;box-shadow:0 6px 0 #2a9c53;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2a9c53}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">מינה ומכרה הזהב</h1><p id="op">מינה העכברוש מנהלת מכרה. הקרס מתנדנד, הקישו כדי לשגר אותו ולתפוס זהב ויהלומים. אבנים כבדות ואיטיות להרים. הגיעו ליעד הכסף לפני שהזמן נגמר!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='start',score=0,lives=3,level=1,shake=0,flash=0;
+const hs=document.getElementById('hs'),hl=document.getElementById('hl'),hv=document.getElementById('hv');
+const ov=document.getElementById('ov'),ot=document.getElementById('ot'),op=document.getElementById('op'),ob=document.getElementById('ob');
+function upd(){hs.textContent='♦ '+score;hl.textContent='רמה '+level;hv.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','צברתם '+score+' נקודות.','שחקו שוב');}
+
+let st='swing',ang=0,dir=1,len=50,objs=[],timeT=0,goal=0,earned=0,grabbed=null,floats=[],msg='',msgT=0,swingStart=0;
+const OX=()=>W/2,OY=170;
+const KIND=[{n:'gold',r:26,v:120,w:2.2,c:'#f2c230'},{n:'gold',r:14,v:50,w:1,c:'#f2c230'},{n:'rock',r:22,v:15,w:3,c:'#8d8a96'},{n:'bag',r:17,v:90,w:1.4,c:'#b9783a'},{n:'gem',r:11,v:200,w:.8,c:'#63e0f0'}];
+const G={
+ reset(){timeT=45;goal=250+150*(level-1);earned=0;st='swing';ang=0;dir=1;len=50;grabbed=null;floats=[];msg='';msgT=0;
+  objs=[];let tries=0;while(objs.length<9&&tries<400){tries++;const k=KIND[Math.floor(Math.random()*KIND.length)];const a=rnd(-1,1),d=rnd(170,H-260);
+   const x=OX()+Math.sin(a)*d,y=OY+Math.cos(a)*d;if(x<k.r+10||x>W-k.r-10||y>H-70)continue;
+   if(objs.some(o=>Math.hypot(o.x-x,o.y-y)<o.r+k.r+10))continue;objs.push({x,y,r:k.r,v:k.v,w:k.w,c:k.c,n:k.n});}},
+ down(){if(st==='swing')st='out';},
+ step(dt){msgT=Math.max(0,msgT-dt);floats.forEach(f=>{f.y-=40*dt;f.t-=dt;});floats=floats.filter(f=>f.t>0);
+  timeT-=dt;
+  if(timeT<=0&&st==='swing'){
+   if(earned>=goal){score+=Math.round(timeT+45)*0;level++;upd();flash=.8;msg='היעד הושג!';msgT=1.2;this.reset();}
+   else{lives--;upd();shake=.5;flash=1;msg='הזמן נגמר';msgT=1.2;if(lives<=0){gameOver();return;}this.reset();}
+   return;}
+  if(st==='swing'){ang+=dir*1.3*dt;if(Math.abs(ang)>1.15){ang=Math.sign(ang)*1.15;dir*=-1;}}
+  else if(st==='out'){len+=520*dt;const tx=OX()+Math.sin(ang)*len,ty=OY+Math.cos(ang)*len;
+   for(let i=0;i<objs.length;i++){const o=objs[i];if(Math.hypot(o.x-tx,o.y-ty)<o.r+6){grabbed=o;objs.splice(i,1);st='back';break;}}
+   if(st==='out'&&(tx<0||tx>W||ty>H))st='back';}
+  else if(st==='back'){const sp=grabbed?420/grabbed.w:520;len-=sp*dt;
+   if(len<=50){len=50;if(grabbed){earned+=grabbed.v;score+=grabbed.v;upd();floats.push({x:OX(),y:OY+40,txt:'+'+grabbed.v,t:1});grabbed=null;
+     if(earned>=goal){score+=Math.max(0,Math.round(timeT))*2;level++;upd();flash=.8;msg='היעד הושג!';msgT=1.2;this.reset();return;}}
+    st='swing';}}
+ },
+ draw(t){
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#6a4426');g.addColorStop(.2,'#4a2e18');g.addColorStop(1,'#241408');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#8ec8f0';cx.fillRect(0,0,W,OY-40);cx.fillStyle='#3d7a3a';cx.fillRect(0,OY-48,W,10);
+  for(let i=0;i<14;i++){cx.fillStyle='rgba(0,0,0,.12)';cx.beginPath();cx.arc((i*97)%W,OY+60+(i*131)%(H-OY-80),18+(i%3)*8,0,7);cx.fill();}
+  for(const o of objs){cx.fillStyle=o.c;cx.beginPath();
+   if(o.n==='gem'){cx.moveTo(o.x,o.y-o.r);cx.lineTo(o.x+o.r,o.y);cx.lineTo(o.x,o.y+o.r);cx.lineTo(o.x-o.r,o.y);cx.closePath();}
+   else if(o.n==='rock'){for(let k=0;k<7;k++){const a=k/7*Math.PI*2,rr=o.r*(.85+.2*Math.sin(k*3));cx.lineTo(o.x+Math.cos(a)*rr,o.y+Math.sin(a)*rr);}cx.closePath();}
+   else cx.arc(o.x,o.y,o.r,0,7);cx.fill();
+   cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.arc(o.x-o.r*.3,o.y-o.r*.3,o.r*.25,0,7);cx.fill();}
+  const tx=OX()+Math.sin(ang)*len,ty=OY+Math.cos(ang)*len;
+  cx.strokeStyle='#c9c9d4';cx.lineWidth=3;cx.beginPath();cx.moveTo(OX(),OY);cx.lineTo(tx,ty);cx.stroke();
+  cx.strokeStyle='#d5dae5';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.arc(tx,ty,8,0,Math.PI);cx.stroke();
+  if(grabbed){cx.fillStyle=grabbed.c;cx.beginPath();cx.arc(tx,ty+grabbed.r*.6,grabbed.r,0,7);cx.fill();}
+  // rat miner
+  cx.save();cx.translate(OX(),OY-14);
+  cx.fillStyle='#9a9aa8';cx.beginPath();cx.ellipse(0,0,24,20,0,0,7);cx.fill();cx.beginPath();cx.arc(-18,-16,10,0,7);cx.arc(18,-16,10,0,7);cx.fill();
+  cx.fillStyle='#f2c230';cx.beginPath();cx.arc(0,-12,18,Math.PI,0);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(-7,-3,5,0,7);cx.arc(7,-3,5,0,7);cx.fill();cx.fillStyle='#123';cx.beginPath();cx.arc(-7,-3,2.4,0,7);cx.arc(7,-3,2.4,0,7);cx.fill();
+  cx.fillStyle='#e07a9a';cx.beginPath();cx.arc(0,6,3.5,0,7);cx.fill();
+  cx.restore();
+  cx.fillStyle='#ffd75e';cx.font='800 16px system-ui';cx.textAlign='center';cx.fillText('כסף: '+earned+' / '+goal+'  ·  זמן: '+Math.max(0,Math.ceil(timeT)),W/2,96);
+  for(const f of floats){cx.fillStyle='rgba(120,255,160,'+f.t+')';cx.font='800 20px system-ui';cx.fillText(f.txt,f.x,f.y);}
+  if(msgT>0){cx.fillStyle='#fff7c2';cx.font='800 24px system-ui';cx.fillText(msg,W/2,H*.5);}
+  cx.fillStyle='rgba(255,255,255,.6)';cx.font='600 14px system-ui';cx.fillText('הקישו כדי לשגר את הקרס',W/2,H-24);
+ },
+ state(){return{st,ang:Math.round(ang*100)/100,len:Math.round(len),objs:objs.length,earned,goal,timeT:Math.round(timeT)};},
+ hooks:{shoot(){G.down(0,0);},aimAt(i){const o=objs[i];if(o&&st==='swing'){ang=Math.atan2(o.x-OX(),o.y-OY);}}}
+};
+
+function pt(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const p=pt(e);G.down(p.x,p.y);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,255,255,'+Math.min(.5,flash*.5)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>
