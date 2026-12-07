@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>טובי וטבעת הזרם</title>
+<style>
+html,body{margin:0;height:100%;background:#0f2436;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#5ad8e0;color:#06222b;box-shadow:0 6px 0 #2fa8b0;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2fa8b0}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">טובי וטבעת הזרם</h1><p id="op">טובי מוביל את טבעת הזרם לאורך המסלול! גררו את הטבעת בעדינות בתוך המסלול הזוהר - אם נוגעים בקיר, נוצר קצר ומאבדים לב. הגיעו עד הסוף בלי לגעת. בכל רמה המסלול צר יותר ומתפתל יותר!</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','הגעתם לניקוד '+score+'.','שחקו שוב');}
+let shake=0,flash=0;
+const G={
+ pts:[],w:30,prog:0,maxp:0,rx:0,ry:0,down:false,invuln:0,t0:0,
+ build(){this.pts=[];const f1=rnd(1.5,2.2)+level*0.25,f2=rnd(2.5,4)+level*0.3,p1=rnd(0,6),p2=rnd(0,6),a1=Math.min(H*0.16,70+level*8),a2=Math.min(H*0.1,40+level*5);
+  for(let i=0;i<=240;i++){const t=i/240;this.pts.push({x:50+t*(W-100),y:H*0.5+Math.sin(t*f1*Math.PI+p1)*a1+Math.sin(t*f2*Math.PI+p2)*a2});}
+  this.w=Math.max(16,30-level*2);},
+ reset(){this.build();this.prog=0;this.maxp=0;this.down=false;this.invuln=0;this.rx=this.pts[0].x;this.ry=this.pts[0].y;this.t0=performance.now();},
+ dist(x,y){let m=1e9;for(const p of this.pts){const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<m)m=d;}return Math.sqrt(m);},
+ nearestT(x,y){let m=1e9,bi=0;for(let i=0;i<this.pts.length;i++){const p=this.pts[i];const d=(p.x-x)*(p.x-x)+(p.y-y)*(p.y-y);if(d<m){m=d;bi=i;}}return bi/240;},
+ buzz(){if(this.invuln>0)return;lives--;upd();shake=.5;flash=.7;this.invuln=1.2;
+  const cp=Math.floor(this.maxp*4)/4;const p=this.pts[Math.floor(cp*240)];this.rx=p.x;this.ry=p.y;this.prog=cp;
+  if(lives<=0)gameOver();},
+ move(x,y){this.rx=x;this.ry=y;if(!this.down||this.invuln>0)return;
+  const d=this.dist(x,y);
+  if(d>this.w){this.buzz();return;}
+  const t=this.nearestT(x,y);
+  if(t>this.prog){this.prog=t;
+   if(t>this.maxp){this.maxp=t;score+=Math.ceil(t*2);upd();}
+   if(this.prog>=0.97){const bonus=Math.max(20,120-Math.floor((performance.now()-this.t0)/1000)*2);score+=bonus;upd();flash=.5;level++;this.reset();}}},
+ step(dt){this.invuln=Math.max(0,this.invuln-dt);},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#123048');bg.addColorStop(1,'#0a1a2a');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.lineCap='round';
+  cx.strokeStyle='#1d4a66';cx.lineWidth=this.w*2;cx.beginPath();this.pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.stroke();
+  cx.strokeStyle='#2e6e94';cx.lineWidth=this.w*2-8;cx.beginPath();this.pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.stroke();
+  const glow=this.maxp>0?this.pts[Math.floor(this.maxp*240)]:this.pts[0];
+  cx.strokeStyle='rgba(120,230,255,.5)';cx.lineWidth=this.w*2-14;cx.beginPath();
+  for(let i=0;i<=Math.floor(this.maxp*240);i++)i?cx.lineTo(this.pts[i].x,this.pts[i].y):cx.moveTo(this.pts[i].x,this.pts[i].y);cx.stroke();cx.lineWidth=1;
+  const s=this.pts[0],e=this.pts[240];
+  cx.fillStyle='#5fbf5f';cx.beginPath();cx.arc(s.x,s.y,this.w-4,0,7);cx.fill();
+  cx.fillStyle='#e0b03e';cx.beginPath();cx.arc(e.x,e.y,this.w-4,0,7);cx.fill();
+  cx.fillStyle='#123';cx.font='800 13px system-ui';cx.textAlign='center';cx.fillText('יעד',e.x,e.y+4);
+  const blink=this.invuln>0&&Math.floor(t*10)%2===0;
+  if(!blink){cx.fillStyle=this.down?'#ffe97a':'#ffd75e';cx.beginPath();cx.arc(this.rx,this.ry,13,0,7);cx.fill();
+   cx.strokeStyle='#fff';cx.beginPath();cx.arc(this.rx,this.ry,17,0,7);cx.stroke();}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('התקדמות: '+Math.floor(this.maxp*100)+'%',W/2,64);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('גררו את הטבעת בתוך המסלול',W/2,H-20);},
+ state(){return{prog:+this.maxp.toFixed(2),x:Math.floor(this.rx),y:Math.floor(this.ry)};},
+ hooks:{move(x,y){G.down=true;G.move(x,y);},up(){G.down=false;},pt(t){const p=G.pts[Math.max(0,Math.min(240,Math.round(t*240)))];return[p.x,p.y];}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();G.down=true;G.move(e.clientX-r.left,e.clientY-r.top);});
+cv.addEventListener('pointermove',e=>{if(phase!=='play'||!G.down)return;const r=cv.getBoundingClientRect();G.move(e.clientX-r.left,e.clientY-r.top);});
+addEventListener('pointerup',()=>{G.down=false;});
+addEventListener('pointercancel',()=>{G.down=false;});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,80,60,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

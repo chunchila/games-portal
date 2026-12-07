@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>בובי וכדור הג'אגלינג</title>
+<style>
+html,body{margin:0;height:100%;background:#123d1e;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#5fbf5f;color:#fff;box-shadow:0 6px 0 #3d8c3d;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #3d8c3d}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">בובי וכדור הג'אגלינג</h1><p id="op">בובי עושה ג'אגלינג עם הכדור! הקישו על הכדור רגע לפני שהוא נופל כדי לבעוט בו שוב למעלה. כל בעיטה ברצף מעלה את הקומבו - אבל אם הכדור נוגע בדשא, מאבדים לב. כמה בעיטות ברצף תצליחו?</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','עשיתם '+score+' בעיטות בשווי נקודות.','שחקו שוב');}
+let shake=0,flash=0;
+const G={
+ x:0,y:0,vx:0,vy:0,r:26,combo:0,maxC:0,kick:0,grav:0.5,
+ reset(){this.x=W/2;this.y=H*0.3;this.vx=rnd(-2,2);this.vy=0;this.combo=0;this.maxC=0;this.kick=0;this.grav=0.5+level*0.03;},
+ tap(tx,ty){const d=Math.hypot(tx-this.x,ty-this.y);
+  if(d<this.r+30&&this.vy>-14){this.vy=-11.5-Math.min(3,level*0.3);this.vx=rnd(-3.5,3.5);this.kick=0.25;this.combo++;
+   if(this.combo>this.maxC)this.maxC=this.combo;score+=1+Math.floor(this.combo/5);upd();
+   if(this.combo>0&&this.combo%15===0){level++;upd();flash=.4;}
+   return true;}return false;},
+ step(dt){const f=dt*60;
+  this.vy+=this.grav*f;this.x+=this.vx*f;this.y+=this.vy*f;
+  if(this.x<this.r){this.x=this.r;this.vx=Math.abs(this.vx);}
+  if(this.x>W-this.r){this.x=W-this.r;this.vx=-Math.abs(this.vx);}
+  const g=H*0.82;
+  if(this.y>g-this.r&&this.vy>0){this.y=g-this.r;this.vy=0;lives--;upd();shake=.5;flash=.7;this.combo=0;
+   if(lives<=0){gameOver();return;}
+   this.vy=-8;this.x=W/2;}
+  this.kick=Math.max(0,this.kick-dt);},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#7ec8e3');bg.addColorStop(.6,'#bfe8d8');bg.addColorStop(1,'#3f9e58');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff9';for(let i=0;i<3;i++){cx.beginPath();cx.arc(80+i*140,90+i*20,24,0,7);cx.arc(104+i*140,84+i*20,18,0,7);cx.fill();}
+  const g=H*0.82;
+  cx.fillStyle='#2e7d4f';cx.fillRect(0,g,W,H-g);cx.fillStyle='#5fbf5f';cx.fillRect(0,g,W,10);
+  const sq=this.y>g-this.r-6?1.15:1;
+  cx.fillStyle='#0002';cx.beginPath();cx.ellipse(this.x,g+8,this.r*sq,7,0,0,7);cx.fill();
+  cx.fillStyle='#8c5a2e';cx.fillRect(this.x-8,g-56,14,56);
+  cx.fillStyle='#f2c9a0';cx.beginPath();cx.arc(this.x,g-66,12,0,7);cx.fill();
+  cx.fillStyle='#4a6fd8';cx.fillRect(this.x-14,g-52,26,26);
+  const k=this.kick>0?-26:0;
+  cx.fillStyle='#123';cx.fillRect(this.x-12,g-10,10,10);cx.fillRect(this.x+4+k,g-10+k*0.5,10,10);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(this.x,this.y,this.r,0,7);cx.fill();
+  cx.fillStyle='#123';
+  for(let i=0;i<5;i++){const a=t*2+i*1.256;cx.beginPath();cx.arc(this.x+Math.cos(a)*this.r*0.55,this.y+Math.sin(a)*this.r*0.55,4.5,0,7);cx.fill();}
+  if(this.combo>1){cx.fillStyle='#e05252';cx.font='800 40px system-ui';cx.textAlign='center';cx.fillText('x'+this.combo,W/2,140);}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('שיא רצף: '+this.maxC,W/2,64);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('הקישו על הכדור לפני הנפילה',W/2,H-20);},
+ state(){return{x:Math.floor(this.x),y:Math.floor(this.y),vy:+this.vy.toFixed(1),combo:this.combo,max:this.maxC};},
+ hooks:{tap(x,y){return G.tap(x,y);}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();G.tap(e.clientX-r.left,e.clientY-r.top);});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,80,60,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

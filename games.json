@@ -1378,5 +1378,55 @@
   "added": 140,
   "slug": "corridor-blaster-3d-game",
   "source": "https://github.com/chunchila/corridor-blaster-3d-game"
+ },
+ {
+  "name": "נינו וסכיני הגזע",
+  "shot": "shots/knife22.webp",
+  "cat": "ארקייד",
+  "desc": "זריקות סכינים על גזע מסתובב - תזמון מדויק בלי לפגוע בסכינים אחרות",
+  "url": "games/knife-log-throw-game/",
+  "added": 141,
+  "slug": "knife-log-throw-game",
+  "source": "https://github.com/chunchila/knife-log-throw-game"
+ },
+ {
+  "name": "לולי ומגדל הספירלה",
+  "shot": "shots/helix22.webp",
+  "cat": "ארקייד",
+  "desc": "קפיצות במגדל מסתובב - מצאו את הפתחים והימנעו מהמשטחים האדומים",
+  "url": "games/helix-drop-bounce-game/",
+  "added": 142,
+  "slug": "helix-drop-bounce-game",
+  "source": "https://github.com/chunchila/helix-drop-bounce-game"
+ },
+ {
+  "name": "טובי וטבעת הזרם",
+  "shot": "shots/wire22.webp",
+  "cat": "ארקייד",
+  "desc": "הובילו את הטבעת לאורך התיל המפותל ביד יציבה בלי לגעת",
+  "url": "games/wire-loop-steady-game/",
+  "added": 143,
+  "slug": "wire-loop-steady-game",
+  "source": "https://github.com/chunchila/wire-loop-steady-game"
+ },
+ {
+  "name": "בובי וכדור הג'אגלינג",
+  "shot": "shots/jugg22.webp",
+  "cat": "ספורט",
+  "desc": "שמרו על הכדור באוויר עם נגיעות מתוזמנות וצברו רצפים",
+  "url": "games/keepy-juggle-tap-game/",
+  "added": 144,
+  "slug": "keepy-juggle-tap-game",
+  "source": "https://github.com/chunchila/keepy-juggle-tap-game"
+ },
+ {
+  "name": "רוזי וחניון הפקק",
+  "shot": "shots/unblock22.webp",
+  "cat": "פאזל",
+  "desc": "הזיזו מכוניות ופנו דרך למכונית האדומה לצאת מהחניון",
+  "url": "games/unblock-parking-slide-game/",
+  "added": 145,
+  "slug": "unblock-parking-slide-game",
+  "source": "https://github.com/chunchila/unblock-parking-slide-game"
  }
 ]

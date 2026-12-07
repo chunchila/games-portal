@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>לולי ומגדל הספירלה</title>
+<style>
+html,body{margin:0;height:100%;background:#182038;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#5ad8e0;color:#06222b;box-shadow:0 6px 0 #2fa8b0;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #2fa8b0}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">לולי ומגדל הספירלה</h1><p id="op">לולי הכדורית קופצת במגדל הספירלה! גררו את האצבע ימינה ושמאלה כדי לסובב את המגדל, והורידו את לולי דרך הפתחים במדפים. זהירות - המדפים האדומים שוברים את הלב! מגדל שלם = רמה חדשה.</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','לולי ירדה עד ניקוד '+score+'.','שחקו שוב');}
+let shake=0,flash=0;const TAU=Math.PI*2;
+const drag={on:false,x0:0};
+const G={
+ rot:0,by:0,vy:0,cur:0,rings:[],cam:0,invuln:0,combo:0,parts:[],
+ reset(){this.rot=0;this.cur=0;this.vy=0;this.invuln=0;this.combo=0;this.parts=[];
+  const n=7+Math.min(3,level);this.rings=[];
+  for(let i=0;i<n;i++){const gapC=rnd(0,TAU),gapH=0.55;const redC=rnd(0,TAU),redH=level>1?0.4:0;
+   this.rings.push({y:i*150+220,gapC,gapH,redC,redH,done:false});}
+  this.by=this.rings[0].y-40;this.cam=0;},
+ angDiff(a,b){let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return Math.abs(d);},
+ step(dt){const f=dt*60;
+  const ring=this.rings[this.cur];
+  this.vy+=0.55*f;this.by+=this.vy*f;
+  const top=ring.y;
+  if(this.vy>0&&this.by>=top-40){
+   const rel=this.angDiff(ring.gapC+this.rot,0);
+   if(rel<ring.gapH){ring.done=true;score+=10*(1+this.combo);this.combo++;upd();
+    if(this.cur>=this.rings.length-1){level++;score+=100;upd();flash=.6;this.reset();return;}
+    this.cur++;this.vy=0;}
+   else{this.by=top-40;this.vy=-8.5;this.combo=0;
+    const red=this.angDiff(ring.redC+this.rot,0);
+    if(ring.redH>0&&red<ring.redH&&this.invuln<=0){lives--;upd();shake=.5;flash=.7;this.invuln=1.5;if(lives<=0)gameOver();}}}
+  this.cam+=(this.by-H*0.42-this.cam)*0.15*f;
+  this.invuln=Math.max(0,this.invuln-dt);
+  for(const p of this.parts){p.x+=p.vx*f;p.y+=p.vy*f;p.t-=dt;}this.parts=this.parts.filter(p=>p.t>0);},
+ ringSeg(y,g0,g1,c){const cxp=W/2,R1=W*0.16,R2=W*0.42;
+  cx.fillStyle=c;cx.beginPath();
+  for(let a=g0;a<=g1;a+=0.12){const rr=a;cx.lineTo(cxp+Math.cos(rr)*R2,y+Math.sin(rr)*10);}
+  for(let a=g1;a>=g0;a-=0.12){cx.lineTo(cxp+Math.cos(a)*R1,y+Math.sin(a)*6);}
+  cx.fill();},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#232f52');bg.addColorStop(1,'#141a2e');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff8';for(let i=0;i<20;i++)cx.fillRect((i*149)%W,(i*89)%(H),2,2);
+  const blink=this.invuln>0&&Math.floor(t*10)%2===0;
+  for(const r of this.rings){const sy=r.y-this.cam;if(sy<-60||sy>H+60)continue;
+   const g0=r.gapC+this.rot+r.gapH,g1=r.gapC+this.rot+TAU-r.gapH;
+   const red0=r.redC+this.rot-r.redH,red1=r.redC+this.rot+r.redH;
+   this.ringSeg(sy,red0,red1,'#e05252');
+   this.ringSeg(sy,g0,red0,'#7c8cc4');this.ringSeg(sy,red1,g1,'#7c8cc4');
+   cx.fillStyle='#5f6fa8';cx.fillRect(0,sy+6,W,3);}
+  cx.fillStyle='#3d4a78';cx.fillRect(W/2-14,0,28,H);
+  cx.fillStyle='#4d5c92';cx.fillRect(W/2-14,0,8,H);
+  if(!blink){const sy=this.by-this.cam,bx=W/2+W*0.42*0.75;
+   cx.fillStyle='#0003';cx.beginPath();cx.ellipse(bx,sy+46,20,6,0,0,7);cx.fill();
+   cx.fillStyle='#ff9ecf';cx.beginPath();cx.arc(bx,sy+30,17,0,7);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(bx-6,sy+24,5,0,7);cx.fill();
+   cx.fillStyle='#123';cx.beginPath();cx.arc(bx-6,sy+25,2.6,0,7);cx.fill();}
+  for(const p of this.parts){cx.fillStyle='#ff9ecf';cx.beginPath();cx.arc(p.x,p.y,3,0,7);cx.fill();}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('מדף '+(this.cur+1)+' / '+this.rings.length+(this.combo>1?'  ·  רצף x'+(1+this.combo):''),W/2,64);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('גררו לסובב את המגדל',W/2,H-20);},
+ state(){return{by:Math.floor(this.by),cur:this.cur,rot:+this.rot.toFixed(2),combo:this.combo};},
+ hooks:{rotate(d){G.rot+=d;},setInvuln(v){G.invuln=v;},aimGap(){const r=G.rings[G.cur];if(!r)return 0;const TAU=Math.PI*2;let d=(0-r.gapC-G.rot)%TAU;d=((d+Math.PI)%TAU+TAU)%TAU-Math.PI;G.rot+=d;return +d.toFixed(2);}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();drag.on=true;drag.x0=e.clientX-r.left;});
+cv.addEventListener('pointermove',e=>{if(!drag.on)return;const r=cv.getBoundingClientRect();const x=e.clientX-r.left;G.rot+=(x-drag.x0)*0.012;drag.x0=x;});
+addEventListener('pointerup',()=>{drag.on=false;});
+addEventListener('pointercancel',()=>{drag.on=false;});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,80,60,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

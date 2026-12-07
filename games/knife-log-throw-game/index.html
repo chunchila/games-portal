@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>נינו וסכיני הגזע</title>
+<style>
+html,body{margin:0;height:100%;background:#2b1d12;overflow:hidden;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;color:#fff;font-weight:700;z-index:5;pointer-events:none;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+canvas{display:block;position:fixed;inset:0}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(6,8,16,.86);z-index:9;color:#fff;text-align:center;padding:20px}
+#ov h1{font-size:30px;margin:0 0 10px}
+#ov p{font-size:16px;line-height:1.7;margin:0 0 18px;max-width:340px}
+#ov button{font-size:20px;font-weight:800;padding:14px 40px;border:0;border-radius:999px;background:#f2a03e;color:#fff;box-shadow:0 6px 0 #c47a24;cursor:pointer}
+#ov button:active{transform:translateY(4px);box-shadow:0 2px 0 #c47a24}
+</style></head><body>
+<div id="hud"><span id="hs">♦ 0</span><span id="hl">רמה 1</span><span id="hv">♥♥♥</span></div>
+<canvas id="cv"></canvas>
+<div id="ov"><h1 id="ot">נינו וסכיני הגזע</h1><p id="op">נינו מתאמן בזריקת סכינים! הקישו על המסך כדי לזרוק סכין אל הגזע המסתובב. הטמיעו את כל הסכינים - אבל אל תפגעו בסכין אחרת! תפוחים שתפגעו שווים בונוס. בכל רמה הגזע מסתובב מהר יותר.</p><button id="ob">שחקו</button></div>
+<script>
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=0,H=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';cx.setTransform(d,0,0,d,0,0);}
+addEventListener('resize',resize);resize();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='play',score=0,lives=3,level=1;
+const hudS=document.getElementById('hs'),hudL=document.getElementById('hl'),hudV=document.getElementById('hv');
+function upd(){hudS.textContent='♦ '+score;hudL.textContent='רמה '+level;hudV.textContent='♥'.repeat(Math.max(lives,0));}
+function showOv(t,p,b){ot.textContent=t;op.innerHTML=p;ob.textContent=b;ov.style.display='flex';}
+ob.addEventListener('click',startGame);
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();ov.style.display='none';}
+function gameOver(){phase='over';showOv('נגמרו הלבבות','הטמעתם סכינים בשווי '+score+' נקודות.','שחקו שוב');}
+let shake=0,flash=0;
+const TAU=Math.PI*2;
+const G={
+ a:0,spd:0.9,dir:1,swT:0,knives:[],apples:[],need:5,fly:null,parts:[],
+ reset(){this.a=0;this.dir=1;this.spd=0.9+level*0.14;this.swT=rnd(2,4);this.knives=[];this.apples=[];
+  const pre=Math.min(1+Math.floor(level/2),4);for(let i=0;i<pre;i++)this.knives.push(rnd(0,TAU));
+  const na=Math.min(3,1+Math.floor(Math.random()*2));for(let i=0;i<na;i++)this.apples.push(rnd(0,TAU));
+  this.need=4+Math.min(4,level);this.fly=null;this.parts=[];},
+ cy(){return H*0.34;},R(){return Math.min(W*0.26,120);},
+ throwK(){if(this.fly||phase!=='play')return;this.fly={y:H-60};},
+ gapOk(w){for(const k of this.knives){let d=Math.abs(((k-w)%TAU+TAU*1.5)%TAU-Math.PI);if(Math.PI-d<0.32)return false;}return true;},
+ hitApple(w){for(let i=this.apples.length-1;i>=0;i--){let d=Math.abs(((this.apples[i]-w)%TAU+TAU*1.5)%TAU-Math.PI);if(Math.PI-d<0.3){this.apples.splice(i,1);score+=25;upd();return true;}}return false;},
+ step(dt){const f=dt*60;this.a=(this.a+this.spd*this.dir*dt)%TAU;
+  this.swT-=dt;if(this.swT<=0){this.swT=rnd(1.5,3.5);this.dir*=-1;this.spd=rnd(0.8,1.2)+level*0.14;}
+  if(this.fly){this.fly.y-=26*f;
+   if(this.fly.y<=this.cy()+this.R()+4){const w=(Math.PI/2-this.a+TAU)%TAU;this.fly=null;
+    if(this.gapOk(w)){this.knives.push(w);this.hitApple(w);score+=10;upd();shake=.15;
+     if(this.knives.length>=this.need){score+=50+level*20;upd();flash=.6;level++;upd();this.reset();}}
+    else{lives--;upd();shake=.5;flash=.7;for(let i=0;i<8;i++)this.parts.push({x:W/2,y:this.cy()+this.R(),vx:rnd(-4,4),vy:rnd(-6,-2),t:.6});if(lives<=0)gameOver();}}}
+  for(const p of this.parts){p.x+=p.vx*f;p.vy+=0.4*f;p.y+=p.vy*f;p.t-=dt;}this.parts=this.parts.filter(p=>p.t>0);},
+ drawKnife(w,stuck){const cy=this.cy(),R=this.R();const ca=Math.cos(w+this.a),sa=Math.sin(w+this.a);
+  cx.save();cx.translate(cy===0?0:W/2,cy);cx.rotate(w+this.a+Math.PI/2);
+  cx.fillStyle='#8c5a2e';cx.fillRect(-4,stuck?R-6:R-14,8,18);
+  cx.fillStyle='#d8dee6';cx.beginPath();cx.moveTo(-4,stuck?R+12:R+4);cx.lineTo(0,stuck?R+34:R+26);cx.lineTo(4,stuck?R+12:R+4);cx.fill();
+  cx.restore();},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#3a2817');bg.addColorStop(1,'#1c110a');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  const cy=this.cy(),R=this.R();
+  cx.fillStyle='#a5713d';cx.beginPath();cx.arc(W/2,cy,R,0,7);cx.fill();
+  cx.strokeStyle='#8a5a30';for(let i=1;i<4;i++){cx.beginPath();cx.arc(W/2,cy,R*i/4.4,0,7);cx.stroke();}
+  cx.fillStyle='#c99a63';cx.beginPath();cx.arc(W/2,cy,R*0.16,0,7);cx.fill();
+  for(const ap of this.apples){const aa=ap+this.a;const ax=W/2+Math.cos(aa)*(R+2),ay=cy+Math.sin(aa)*(R+2);
+   cx.fillStyle='#e05252';cx.beginPath();cx.arc(ax,ay,10,0,7);cx.fill();cx.fillStyle='#5fbf5f';cx.fillRect(ax-1,ay-14,3,6);}
+  for(const k of this.knives)this.drawKnife(k,true);
+  if(this.fly){cx.save();cx.translate(W/2,this.fly.y);cx.fillStyle='#d8dee6';cx.beginPath();cx.moveTo(-4,-20);cx.lineTo(0,-42);cx.lineTo(4,-20);cx.fill();cx.fillStyle='#8c5a2e';cx.fillRect(-4,-20,8,18);cx.restore();}
+  else{cx.save();cx.translate(W/2,H-60+Math.sin(t*4)*4);cx.fillStyle='#d8dee6';cx.beginPath();cx.moveTo(-4,-20);cx.lineTo(0,-42);cx.lineTo(4,-20);cx.fill();cx.fillStyle='#8c5a2e';cx.fillRect(-4,-20,8,18);cx.restore();}
+  for(const p of this.parts){cx.fillStyle='#d8dee6';cx.beginPath();cx.arc(p.x,p.y,3.5,0,7);cx.fill();}
+  const left=this.need-this.knives.length;
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('סכינים: '+left+'  ·  תפוח +25',W/2,64);
+  for(let i=0;i<left;i++){cx.fillStyle='#d8dee6';cx.fillRect(W/2-left*7+i*14,H-26,3,14);}
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 14px system-ui';cx.fillText('הקישו כדי לזרוק',W/2,H-44);},
+ state(){return{stuck:this.knives.length,need:this.need,apples:this.apples.length,a:+this.a.toFixed(2)};},
+ hooks:{throw(){G.throwK();}}
+};
+cv.addEventListener('pointerdown',()=>{if(phase!=='play')return;G.throwK();});
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,80,60,'+Math.min(.4,flash*.4)+')';cx.fillRect(0,0,W,H);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame,setLives(n){lives=n;upd();}},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>
