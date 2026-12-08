@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>פגי ומבוך היתדות</title>
+<style>
+html,body{margin:0;height:100%;background:#1a1226;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;font-family:system-ui}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=480,H=800,dpr=1;
+function fit(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);}
+fit();addEventListener('resize',fit);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='menu',score=0,lives=3,level=1;
+const hudV={};
+function upd(){}
+let shake=0,flash=0;
+const G={
+ balls:8,aimX:0.5,pegs:[],falling:[],parts:[],slots:[],target:150,dropped:0,scoreAtStart:0,
+ reset(){this.balls=8;this.dropped=0;this.falling=[];this.parts=[];this.scoreAtStart=score;
+  this.target=140+level*60;
+  this.pegs=[];const rows=6+Math.min(3,level),R=Math.min(W*0.44,230);
+  for(let r=0;r<rows;r++){const n=r+3,y=H*0.28+r*((H*0.52)/rows);
+   for(let i=0;i<n;i++){const x=n>1?W/2-R+i*(2*R/(n-1)):W/2;
+    this.pegs.push({x,y});}}
+  const ns=7,base=[10,25,50,100,50,25,10];
+  this.slots=[];for(let i=0;i<ns;i++)this.slots.push({v:base[i]+level*5*(i%2)});},
+ aim(t){this.aimX=Math.max(.06,Math.min(.94,t));},
+ drop(){if(phase!=='play'||this.balls<=0||this.falling.length>2)return false;
+  this.balls--;this.dropped++;
+  this.falling.push({x:W*this.aimX,y:H*0.16,vx:0,vy:0});
+  return true;},
+ step(dt){const f=dt*60;
+  for(const b of this.falling){
+   b.vy+=0.35*f;b.vy=Math.min(b.vy,14);b.y+=b.vy*f;b.x+=b.vx*f;
+   if(b.x<10){b.x=10;b.vx=Math.abs(b.vx)*.6;}if(b.x>W-10){b.x=W-10;b.vx=-Math.abs(b.vx)*.6;}
+   for(const p of this.pegs){const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);
+    if(d<15&&d>0){const nx=dx/d,ny=dy/d;b.x=p.x+nx*15;b.y=p.y+ny*15;
+     const dot=b.vx*nx+b.vy*ny;if(dot<0){b.vx-=1.7*dot*nx;b.vy-=1.7*dot*ny;}
+     b.vx+=rnd(-1,1);b.vx*=.94;b.vy*=.97;}}
+   if(b.y>H*0.87){const ns=this.slots.length,i=Math.max(0,Math.min(ns-1,Math.floor(b.x/W*ns)));
+    const v=this.slots[i].v;score+=v;upd();flash=.25;
+    for(let k=0;k<10;k++)this.parts.push({x:b.x,y:H*0.87,vx:rnd(-3,3),vy:rnd(-5,-1),t:.6});
+    b.dead=true;}}
+  this.falling=this.falling.filter(b=>!b.dead);
+  for(const p of this.parts){p.x+=p.vx*f;p.y+=p.vy*f;p.vy+=.2*f;p.t-=dt;}this.parts=this.parts.filter(p=>p.t>0);
+  if(this.balls<=0&&this.falling.length===0){
+   if(score-this.scoreAtStart>=this.target){level++;upd();flash=.6;this.reset();}
+   else gameOver();}},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#2c1e4a');bg.addColorStop(1,'#150e22');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff8';for(let i=0;i<22;i++)cx.fillRect((i*173)%W,(i*97)%(H*0.9),2,2);
+  cx.fillStyle='#3d2c63';cx.fillRect(0,H*0.86,W,H*0.14);
+  const ns=this.slots.length,sw=W/ns;
+  for(let i=0;i<ns;i++){cx.fillStyle=i%2?'#4a3573':'#553f85';cx.fillRect(i*sw,H*0.87,sw-2,H*0.13);
+   cx.fillStyle='#ffd75e';cx.font='800 16px system-ui';cx.textAlign='center';cx.fillText(this.slots[i].v,i*sw+sw/2,H*0.87+34);
+   cx.fillStyle='#8a76b8';cx.fillRect(i*sw,H*0.87,3,H*0.13);}
+  for(const p of this.pegs){cx.fillStyle='#c9b6f2';cx.beginPath();cx.arc(p.x,p.y,6,0,7);cx.fill();
+   cx.fillStyle='#7c63b0';cx.beginPath();cx.arc(p.x-1.5,p.y-1.5,2.4,0,7);cx.fill();}
+  const ax=W*this.aimX;
+  cx.strokeStyle='#ffffff55';cx.setLineDash([6,8]);cx.beginPath();cx.moveTo(ax,H*0.16);cx.lineTo(ax,H*0.26);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#ff9ecf';cx.beginPath();cx.arc(ax,H*0.13,14,0,7);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(ax-4,H*0.13-4,4,0,7);cx.fill();
+  cx.fillStyle='#123';cx.beginPath();cx.arc(ax-4,H*0.13-3,2,0,7);cx.fill();
+  for(const b of this.falling){cx.fillStyle='#0003';cx.beginPath();cx.arc(b.x+2,b.y+3,9,0,7);cx.fill();
+   cx.fillStyle='#ff9ecf';cx.beginPath();cx.arc(b.x,b.y,9,0,7);cx.fill();
+   cx.fillStyle='#fff';cx.beginPath();cx.arc(b.x-3,b.y-3,3,0,7);cx.fill();}
+  for(const p of this.parts){cx.fillStyle='rgba(255,215,94,'+Math.min(1,p.t*2)+')';cx.beginPath();cx.arc(p.x,p.y,3,0,7);cx.fill();}
+  cx.fillStyle='#ffd75e';cx.font='800 16px system-ui';cx.textAlign='center';
+  cx.fillText('כדורים: '+this.balls+'  ·  יעד: '+(this.scoreAtStart+this.target),W/2,H*0.06);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 13px system-ui';cx.fillText('גררו לכוון, שחררו לשחרר כדור',W/2,H-14);},
+ state(){return{balls:this.balls,aimX:+this.aimX.toFixed(2),falling:this.falling.length,target:this.target};},
+ hooks:{aim(t){G.aim(t);},drop(){return G.drop();}}
+};
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();const y=e.clientY-r.top;
+ if(phase==='menu'||phase==='over'){startGame();return;}
+ G.aim((e.clientX-r.left)/W);G.drop();});
+cv.addEventListener('pointermove',e=>{if(phase!=='play')return;const r=cv.getBoundingClientRect();G.aim((e.clientX-r.left)/W);});
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();}
+function gameOver(){phase='over';}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+ cx.save();if(shake>0)cx.translate(rnd(-5,5)*shake*4,rnd(-5,5)*shake*4);
+ G.draw(now/1000);cx.restore();
+ if(flash>0){cx.fillStyle='rgba(255,215,94,'+Math.min(.3,flash*.3)+')';cx.fillRect(0,0,W,H);}
+ cx.fillStyle='#fff';cx.font='800 18px system-ui';cx.textAlign='right';cx.fillText('רמה '+level,W-14,30);
+ cx.textAlign='left';cx.fillText('♦ '+score,14,30);
+ if(phase!=='play'){cx.fillStyle='rgba(10,8,18,.78)';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.font='900 34px system-ui';
+  cx.fillText(phase==='menu'?'פגי ומבוך היתדות':'נגמרו הכדורים',W/2,H*0.42);
+  cx.font='600 17px system-ui';cx.fillStyle='#cfc4ee';
+  cx.fillText(phase==='menu'?'שחררו כדורים דרך היתדות לחריצי הפרסים':'הגעתם ל-'+score+' נקודות',W/2,H*0.48);
+  cx.fillStyle='#39c26a';const bw=180,bh=52;cx.beginPath();cx.roundRect(W/2-bw/2,H*0.54,bw,bh,14);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 19px system-ui';cx.fillText(phase==='menu'?'שחקו':'שחקו שוב',W/2,H*0.54+33);}}
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

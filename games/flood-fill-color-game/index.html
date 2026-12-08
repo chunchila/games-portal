@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>צבעי ומבול הצבעים</title>
+<style>
+html,body{margin:0;height:100%;background:#101c1a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-scalable:no;font-family:system-ui}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=480,H=800,dpr=1;
+function fit(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);}
+fit();addEventListener('resize',fit);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='menu',score=0,lives=3,level=1;
+function upd(){}
+let flash=0;
+const COLS=['#e05252','#f2a93b','#39c26a','#4a8fe0','#9a5cd0','#e06aa8'];
+const G={
+ n:12,ncol:5,grid:[],moves:0,limit:22,anim:[],
+ reset(){this.n=10+Math.min(4,level);this.ncol=Math.min(6,4+Math.floor(level/2));
+  this.grid=[];for(let r=0;r<this.n;r++){const row=[];for(let c=0;c<this.n;c++)row.push(Math.floor(Math.random()*this.ncol));this.grid.push(row);}
+  this.limit=this.n*2-2;this.moves=0;this.anim=[];},
+ flood(ci){const n=this.n,g=this.grid,tgt=g[0][0];if(tgt===ci)return 0;
+  const seen=new Set(),st=[[0,0]];seen.add(0);let cnt=0;
+  while(st.length){const[r,c]=st.pop();if(g[r][c]!==tgt)continue;g[r][c]=ci;cnt++;
+   for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){const nr=r+dr,nc=c+dc;
+    if(nr>=0&&nr<n&&nc>=0&&nc<n&&!seen.has(nr*n+nc)){seen.add(nr*n+nc);st.push([nr,nc]);}}}
+  return cnt;},
+ pick(ci){if(phase!=='play'||ci<0||ci>=this.ncol||this.grid[0][0]===ci)return false;
+  const grew=this.flood(ci);this.moves++;
+  score+=grew;upd();
+  const first=this.grid[0][0];let all=true;
+  for(let r=0;r<this.n&&all;r++)for(let c=0;c<this.n;c++)if(this.grid[r][c]!==first){all=false;break;}
+  if(all){score+=100+this.limit-this.moves;upd();flash=.6;level++;upd();this.reset();return true;}
+  if(this.moves>=this.limit){gameOver();return true;}
+  return true;},
+ filledPct(){const first=this.grid[0][0];let cnt=0;
+  for(let r=0;r<this.n;r++)for(let c=0;c<this.n;c++)if(this.grid[r][c]===first)cnt++;
+  return Math.round(cnt/(this.n*this.n)*100);},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#142824');bg.addColorStop(1,'#0a1512');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  const n=this.n,side=Math.min(W-40,H*0.56),cell=side/n,x0=(W-side)/2,y0=H*0.2;
+  cx.fillStyle='#0005';cx.beginPath();cx.roundRect(x0-8,y0-8,side+16,side+16,12);cx.fill();
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){cx.fillStyle=COLS[this.grid[r][c]];
+   cx.beginPath();cx.roundRect(x0+c*cell+1,y0+r*cell+1,cell-2,cell-2,3);cx.fill();}
+  const bw2=(W-60)/this.ncol;
+  for(let i=0;i<this.ncol;i++){const bx=30+i*bw2,by=H*0.83;
+   cx.fillStyle=COLS[i];cx.beginPath();cx.arc(bx+bw2/2,by,24,0,7);cx.fill();
+   if(this.grid[0][0]===i){cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(bx+bw2/2,by,28,0,7);cx.stroke();}}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('מהלכים: '+this.moves+' / '+this.limit+'  ·  מולא: '+this.filledPct()+'%',W/2,H*0.13);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 13px system-ui';cx.fillText('בחרו צבע למטה - הציפו את כל הלוח מאותו צבע',W/2,H-14);},
+ state(){return{n:this.n,moves:this.moves,limit:this.limit,pct:this.filledPct()};},
+ hooks:{pick(i){return G.pick(i);},best(){const n=G.n,nc=G.ncol;let bi=-1,bg=-1;
+  for(let i=0;i<nc;i++){if(G.grid[0][0]===i)continue;
+   const s1=G.grid.map(r=>r.slice());const g1=G.flood(i);let bj=0;
+   for(let j=0;j<nc;j++){if(G.grid[0][0]===j)continue;const s2=G.grid.map(r=>r.slice());const g2=G.flood(j);G.grid=s2;if(g2>bj)bj=g2;}
+   G.grid=s1;if(g1+bj>bg){bg=g1+bj;bi=i;}}
+  if(bi<0)bi=(G.grid[0][0]+1)%nc;return G.pick(bi);}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase==='menu'||phase==='over'){startGame();return;}
+ const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;
+ const bw2=(W-60)/G.ncol;
+ for(let i=0;i<G.ncol;i++){const bx=30+i*bw2+bw2/2,by=H*0.83;
+  if(Math.hypot(x-bx,y-by)<34){G.pick(i);return;}}});
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();}
+function gameOver(){phase='over';}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ flash=Math.max(0,flash-dt);
+ G.draw(now/1000);
+ if(flash>0){cx.fillStyle='rgba(255,215,94,'+Math.min(.3,flash*.3)+')';cx.fillRect(0,0,W,H);}
+ cx.fillStyle='#fff';cx.font='800 18px system-ui';cx.textAlign='right';cx.fillText('רמה '+level,W-14,30);
+ cx.textAlign='left';cx.fillText('♦ '+score,14,30);
+ if(phase!=='play'){cx.fillStyle='rgba(8,14,12,.78)';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.font='900 34px system-ui';
+  cx.fillText(phase==='menu'?'צבעי ומבול הצבעים':'נגמרו המהלכים',W/2,H*0.42);
+  cx.font='600 17px system-ui';cx.fillStyle='#c4e0d4';
+  cx.fillText(phase==='menu'?'הציפו את כל הלוח בצבע אחד לפני שנגמרים המהלכים':'הגעתם ל-'+score+' נקודות',W/2,H*0.48);
+  cx.fillStyle='#39c26a';const bw=180,bh=52;cx.beginPath();cx.roundRect(W/2-bw/2,H*0.54,bw,bh,14);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 19px system-ui';cx.fillText(phase==='menu'?'שחקו':'שחקו שוב',W/2,H*0.54+33);}}
+G.reset();
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>

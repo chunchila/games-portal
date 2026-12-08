@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>גלי ופיצוץ השרשרת</title>
+<style>
+html,body{margin:0;height:100%;background:#101828;overflow:hidden;touch-action:none;-webkit-user-select:none;user-scalable:no;font-family:system-ui}
+canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<script>
+'use strict';
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let W=480,H=800,dpr=1;
+function fit(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);}
+fit();addEventListener('resize',fit);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let phase='menu',score=0,lives=3,level=1;
+function upd(){}
+let flash=0;
+const DCOLS=['#f2a93b','#4a8fe0','#9a5cd0','#e06aa8'];
+const G={
+ dots:[],taps:3,shots:[],busy:false,
+ reset(){this.dots=[];this.shots=[];this.busy=false;
+  const n=8+level*2;
+  for(let i=0;i<n;i++){let x,y,ok=false,tries=0;
+   while(!ok&&tries++<40){x=rnd(W*0.14,W*0.86);y=rnd(H*0.24,H*0.7);ok=true;
+    for(const d of this.dots)if(Math.hypot(d.x-x,d.y-y)<56){ok=false;break;}}
+   this.dots.push({x,y,st:Math.floor(rnd(0,3)),col:Math.floor(rnd(0,4)),pulse:rnd(0,6)});}
+  this.taps=Math.ceil(n*0.55);},
+ rad(st){return 13+st*6;},
+ tapAt(x,y){if(phase!=='play'||this.taps<=0)return false;
+  for(const d of this.dots){if(!d.dead&&Math.hypot(d.x-x,d.y-y)<this.rad(d.st)+14){
+   this.taps--;this.bump(d,1);this.busy=true;return true;}}
+  return false;},
+ bump(d,k){d.st+=k;
+  if(d.st>=3&&!d.dead){d.dead=true;score+=15;upd();flash=.2;
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;
+    this.shots.push({x:d.x,y:d.y,vx:Math.cos(a)*7,vy:Math.sin(a)*7,t:1.4,col:d.col});}}},
+ step(dt){const f=dt*60;
+  for(const s of this.shots){s.x+=s.vx*f;s.y+=s.vy*f;s.t-=dt;
+   if(s.x<8||s.x>W-8)s.vx*=-1;if(s.y<H*0.14||s.y>H*0.78)s.vy*=-1;
+   for(const d of this.dots){if(!d.dead&&Math.hypot(d.x-s.x,d.y-s.y)<this.rad(d.st)+6){s.t=0;this.bump(d,1);}}}
+  this.shots=this.shots.filter(s=>s.t>0);
+  for(const d of this.dots)d.pulse+=dt*3;
+  const alive=this.dots.filter(d=>!d.dead).length;
+  if(this.busy&&this.shots.length===0){
+   this.busy=false;
+   if(alive===0){score+=50+this.taps*10;upd();flash=.6;level++;upd();this.reset();}
+   else if(this.taps<=0)gameOver();}},
+ draw(t){const bg=cx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#182238');bg.addColorStop(1,'#0b1220');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff8';for(let i=0;i<20;i++)cx.fillRect((i*157)%W,(i*83)%H,2,2);
+  for(const d of this.dots){if(d.dead)continue;const r=this.rad(d.st)+Math.sin(d.pulse)*1.5;
+   cx.fillStyle='#0003';cx.beginPath();cx.arc(d.x+2,d.y+3,r,0,7);cx.fill();
+   cx.fillStyle=DCOLS[d.col];cx.beginPath();cx.arc(d.x,d.y,r,0,7);cx.fill();
+   cx.fillStyle='#ffffff33';cx.beginPath();cx.arc(d.x-r*.3,d.y-r*.3,r*.35,0,7);cx.fill();
+   for(let i=0;i<d.st;i++){const a=t*2+i*2.1;cx.fillStyle='#fff';
+    cx.beginPath();cx.arc(d.x+Math.cos(a)*r*.62,d.y+Math.sin(a)*r*.62,2.6,0,7);cx.fill();}}
+  for(const s of this.shots){cx.fillStyle=DCOLS[s.col];cx.beginPath();cx.arc(s.x,s.y,5,0,7);cx.fill();}
+  cx.fillStyle='#ffd75e';cx.font='800 17px system-ui';cx.textAlign='center';
+  cx.fillText('נגיעות: '+this.taps+'  ·  נשארו: '+this.dots.filter(d=>!d.dead).length,W/2,H*0.13);
+  cx.fillStyle='rgba(255,255,255,.55)';cx.font='600 13px system-ui';cx.fillText('הקישו על עיגול כדי להצית שרשרת פיצוצים',W/2,H-14);},
+ state(){return{dots:this.dots.filter(d=>!d.dead).length,taps:this.taps,shots:this.shots.length};},
+ hooks:{tapDot(){for(const d of G.dots){if(!d.dead&&d.st===2)return G.tapAt(d.x,d.y);}
+   for(const d of G.dots){if(!d.dead)return G.tapAt(d.x,d.y);}return false;},
+  tapAt(x,y){return G.tapAt(x,y);}}
+};
+cv.addEventListener('pointerdown',e=>{if(phase==='menu'||phase==='over'){startGame();return;}
+ const r=cv.getBoundingClientRect();G.tapAt(e.clientX-r.left,e.clientY-r.top);});
+function startGame(){phase='play';score=0;lives=3;level=1;G.reset();upd();}
+function gameOver(){phase='over';}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;
+ if(phase==='play')G.step(dt);flash=Math.max(0,flash-dt);
+ G.draw(now/1000);
+ if(flash>0){cx.fillStyle='rgba(255,215,94,'+Math.min(.3,flash*.3)+')';cx.fillRect(0,0,W,H);}
+ cx.fillStyle='#fff';cx.font='800 18px system-ui';cx.textAlign='right';cx.fillText('רמה '+level,W-14,30);
+ cx.textAlign='left';cx.fillText('♦ '+score,14,30);
+ if(phase!=='play'){cx.fillStyle='rgba(8,12,20,.78)';cx.fillRect(0,0,W,H);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.font='900 34px system-ui';
+  cx.fillText(phase==='menu'?'גלי ופיצוץ השרשרת':'נגמרו הנגיעות',W/2,H*0.42);
+  cx.font='600 17px system-ui';cx.fillStyle='#c4d0ee';
+  cx.fillText(phase==='menu'?'פוצצו את כל העיגולים במספר נגיעות מוגבל':'הגעתם ל-'+score+' נקודות',W/2,H*0.48);
+  cx.fillStyle='#39c26a';const bw=180,bh=52;cx.beginPath();cx.roundRect(W/2-bw/2,H*0.54,bw,bh,14);cx.fill();
+  cx.fillStyle='#fff';cx.font='800 19px system-ui';cx.fillText(phase==='menu'?'שחקו':'שחקו שוב',W/2,H*0.54+33);}}
+requestAnimationFrame(loop);
+const hk=Object.assign({start:startGame},G.hooks||{});
+Object.defineProperty(hk,'phase',{get:()=>phase});
+hk.state=()=>Object.assign({phase,score,lives,level},G.state());
+window.__game=hk;
+</script></body></html>
